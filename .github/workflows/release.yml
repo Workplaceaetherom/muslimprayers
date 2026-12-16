@@ -10,14 +10,14 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Pick the newest APK
         id: apk
@@ -45,17 +45,17 @@ jobs:
           stem = fname[:-4]
           parts = stem.replace('muslim-prayers', '').strip('-')
           if parts:
-            ver, build = parts.split('-v', 1)
-            build = 'v' + build
+              ver, build = parts.split('-v', 1)
+              build = 'v' + build
           else:
-            ver, build = '1.0', 'v2.21'
+              ver, build = '1.0', 'v2.42'
           rel = {
-            "version": ver, "build": build, "date": today,
-            "note": "Latest signed build — see the README for the changelog.",
-            "apkUrl": "releases/" + fname,
-            "qrUrl": "assets/qr-download.png",
-            "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
-            "sha256": sha
+              "version": ver, "build": build, "date": today,
+              "note": "Latest signed build — see the README for the changelog.",
+              "apkUrl": "releases/" + fname,
+              "qrUrl": "assets/qr-download.png",
+              "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+              "sha256": sha
           }
           feed.setdefault('releases', [])
           feed['releases'] = [r for r in feed['releases'] if r.get('sha256') != sha] or feed['releases']
@@ -72,7 +72,7 @@ jobs:
           pip install -q qrcode pillow
           python3 - "$GH_REPO_REF" <<'PY'
           import qrcode, json, sys
-          repo = sys.argv[1].strip()          # e.g. 'noorapps/muslim-prayers'
+          repo = sys.argv[1].strip()
           owner, name = repo.split('/', 1)
           feed = json.load(open('releases.json'))
           rel = feed['releases'][0]
@@ -91,7 +91,6 @@ jobs:
           set -euo pipefail
           SHA="${{ steps.apk.outputs.sha }}"
           FILE="${{ steps.apk.outputs.file }}"
-          APK="${{ steps.apk.outputs.apk }}"
           VER=$(python3 -c "import json;print(json.load(open('releases.json'))['releases'][0]['version'])")
           BUILD=$(python3 -c "import json;print(json.load(open('releases.json'))['releases'][0]['build'])")
           TODAY=$(date +%F)
@@ -103,7 +102,6 @@ jobs:
           row = f"| {ver} | {build} | {today} | [releases/{fname}](releases/{fname}) | `{sha}` |"
           if '<!-- RELEASE-TABLE:START' not in md:
               raise SystemExit('README missing RELEASE-TABLE markers')
-          # replace everything between the markers with header + the one new row
           head = re.search(r"(<!-- RELEASE-TABLE:START.*?-->[\s\S]*?)(<!-- RELEASE-TABLE:END -->)", md)
           table_head = head.group(1)
           md = re.sub(r"<!-- RELEASE-TABLE:START[\s\S]*?<!-- RELEASE-TABLE:END -->",
@@ -120,4 +118,6 @@ jobs:
           git add releases.json assets/qr-download.png README.md
           if git diff --cached --quiet; then echo "nothing to update"; else git commit -m "release: ${{ steps.apk.outputs.file }}"; git push; fi
 
-    
+      # That push triggers the pages.yml workflow, which deploys the site
+      # (feed + QR + README included). No deploy step here — deploying in
+      # two workflows at once caused red builds and stale artifacts.
