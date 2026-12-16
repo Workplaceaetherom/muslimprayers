@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0b3d2e">
+<title>Duas — Muslim Prayers</title>
+<meta name="description" content="Authentic duas of the Prophet Muhammad ﷺ, the other Prophets, the Khulafa-e-Rashideen, the Sahaba and the scholars — Arabic with transliteration and English translation, with references.">
+<script src="site-engine.js"></script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body data-page="duas">
+
+<header class="hero" style="padding: 38px 0 42px">
+  <div class="wrap">
+    <h1 style="font-size: clamp(1.6rem, 4vw, 2.3rem)">Duas</h1>
+    <p class="sub">The same dua collection as the app: the Prophet Muhammad ﷺ first, then the other Prophets, the Khulafa-e-Rashideen, the Sahaba and the scholars — with Arabic, transliteration, translation and references.</p>
+  </div>
+</header>
+
+<section class="pad" style="padding-top: 30px">
+  <div class="wrap">
+    <div class="tabs" id="gtabs"></div>
+    <div class="grid" id="dlist" style="grid-template-columns: repeat(auto-fill, minmax(330px, 1fr))"></div>
+  </div>
+</section>
+
+<script src="duas.js"></script>
+<script src="site.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const groups = [];
+  DUAS.forEach(d => { if (!groups.includes(d.group)) groups.push(d.group); });
+  let active = 'All';
+
+  function paintTabs() {
+    const all = ['All'].concat(groups);
+    $('gtabs').innerHTML = all.map(g =>
+      '<button data-g="' + NS.esc(g) + '"' + (g === active ? ' class="on"' : '') + '>' + NS.esc(g) + ' <span style="opacity:.55">' +
+      (g === 'All' ? DUAS.length : DUAS.filter(d => d.group === g).length) + '</span></button>').join('');
+    $('gtabs').querySelectorAll('button').forEach(b => b.onclick = () => { active = b.getAttribute('data-g'); paintTabs(); paintList(); });
+  }
+  function paintList() {
+    const list = active === 'All' ? DUAS : DUAS.filter(d => d.group === active);
+    $('dlist').innerHTML = list.map(d => {
+      const qLink = d.q ? ' <a href="quran.html#s=' + d.q[0] + '&amp;a=' + d.q[1] + '">read in Quran →</a>' : '';
+      return '<div class="card dua">' +
+        '<div class="ar">' + NS.esc(d.ar) + '</div>' +
+        (d.tr ? '<div class="trn">' + NS.esc(d.tr) + '</div>' : '') +
+        '<div class="en">' + NS.esc(d.en) + '</div>' +
+        '<div class="who">' + NS.esc(d.who) + '</div>' +
+        '<p style="color: var(--mut); font-size: .78rem; margin-top: 8px">' + NS.esc(d.ref || '') + qLink + '</p>' +
+      '</div>';
+    }).join('');
+  }
+  paintTabs();
+  paintList();
+})();
+</script>
+</body>
+</html>
