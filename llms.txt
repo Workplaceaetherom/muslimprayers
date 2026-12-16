@@ -1,0 +1,15 @@
+# Muslim Prayers
+
+> Prayer times with adhan alarms, the full 604-page Quran with translations
+> and recitation, a Qibla compass, duas and a tasbih counter. Six themes,
+> fully offline, no ads, no tracking. Android app + installable web app (PWA).
+
+This site is the live app (index.html — installable on any phone, works
+offline), the download center (download.html — direct APK + QR + release
+feed) and the app's source code, all in one repository.
+
+- app: index.html (the whole application)
+- download page: download.html
+- release feed (JSON, auto-updated): releases.json
+- privacy policy: privacy.html
+- APK: releases/ (latest: v2.42, sha256 432887b4bb847ebf8bc370661179dfb820229c017b01cd55e98ac27bf2269d08)

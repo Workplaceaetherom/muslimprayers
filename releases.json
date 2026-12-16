@@ -1,0 +1,18 @@
+{
+  "app": "Muslim Prayers",
+  "platform": "Android + Web (PWA)",
+  "packageId": "com.noor.app",
+  "webApp": "index.html",
+  "releases": [
+    {
+      "version": "1.0",
+      "build": "v2.42",
+      "date": "2026-12-14",
+      "note": "Back-guard exit flow, the dua icon redraw, Quran tile spacing + the full v2.30-v2.42 audio/session fix series. Also the first release of the installable web app (this site).",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.42.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "432887b4bb847ebf8bc370661179dfb820229c017b01cd55e98ac27bf2269d08"
+    }
+  ]
+}
