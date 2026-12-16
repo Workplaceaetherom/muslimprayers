@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prayer Times — Muslim Prayers</title>
+<meta name="description" content="Today's prayer times with a live next-prayer countdown, a 7-day view, every calculation method and Asr option, and a searchable database of world cities. Same engine as the Muslim Prayers app.">
+<script src="site-engine.js"></script>
+<link rel="stylesheet" href="site.css">
+<style>
+.prime { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+.count-box { text-align: center; padding: 26px 22px; }
+.count-box .lbl { font-size: .72rem; font-weight: 800; letter-spacing: .12em; color: var(--mut); }
+.count-box .nm { font-size: 2.1rem; font-weight: 800; color: var(--accent); line-height: 1.15; }
+html.dark .count-box .nm, html.amoled .count-box .nm { color: var(--hi); }
+.count-box .cd { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.count-box .sub { color: var(--mut); font-size: .84rem; margin-top: 4px; }
+.count-box .hij { margin-top: 14px; }
+.day-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.day-tabs button { border: 1px solid var(--line); background: var(--card); color: var(--mut); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.day-tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+html.dark .day-tabs button.on, html.amoled .day-tabs button.on { background: var(--hi); border-color: var(--hi); color: #16100a; }
+.cityres { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 11px; margin-top: 8px; background: var(--card); }
+.cityres button { display: flex; width: 100%; text-align: left; gap: 10px; align-items: baseline; border: none; background: none; color: var(--ink); font: inherit; padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.cityres button:last-child { border-bottom: none; }
+.cityres button:hover { background: var(--accent-soft); }
+.cityres .cc { color: var(--mut); font-size: .78rem; }
+@media (max-width: 900px) { .prime { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="prayer">
+
+<header class="hero" style="padding: 38px 0 42px">
+  <div class="wrap">
+    <h1 style="font-size: clamp(1.6rem, 4vw, 2.3rem)">Prayer Times</h1>
+    <p class="sub">The same Meeus-astronomy engine the app uses — pick your city and it just runs. Settings here are shared with the app.</p>
+  </div>
+</header>
+
+<section class="pad" style="padding-top: 30px">
+  <div class="wrap">
+    <div class="prime">
+      <div class="panel" id="side">
+        <h3>📍 Your city</h3>
+        <p id="cur-city" style="color: var(--mut); font-size: .9rem; margin: 6px 0 10px">No city set yet.</p>
+        <label class="f" for="cityq">Search a city</label>
+        <input type="search" id="cityq" placeholder="Type a city name…" autocomplete="off">
+        <div class="cityres" id="cityres" hidden></div>
+        <div class="btnrow" style="margin-top: 12px">
+          <button class="btn d" id="gps">📍 Use my location</button>
+        </div>
+        <p class="meta" style="color: var(--mut); font-size: .78rem; margin-top: 10px" id="gps-note">The browser asks for permission; nothing is sent anywhere — coordinates stay on your device.</p>
+
+        <h3 style="margin-top: 24px">⚙️ Calculation</h3>
+        <label class="f" for="method">Method</label>
+        <select id="method"></select>
+        <label class="f" for="asr">Asr school</label>
+        <select id="asr">
+          <option value="standard">Standard (Shafi'i, Maliki, Hanbali)</option>
+          <option value="hanafi">Hanafi</option>
+        </select>
+        <p class="meta" style="color: var(--mut); font-size: .78rem; margin-top: 10px">High-latitude rule (Middle of the Night / Seventh of the Night) applies automatically beyond 48°, exactly like the app.</p>
+      </div>
+
+      <div>
+        <div class="panel count-box" id="count-box" hidden>
+          <div class="lbl">NEXT PRAYER</div>
+          <div class="nm" id="next-name">—</div>
+          <div class="cd" id="next-cd">—</div>
+          <div class="sub" id="next-at">—</div>
+          <div class="hij"><span class="pill" id="hijri">—</span></div>
+        </div>
+        <div class="panel" id="noloc2" hidden>
+          <h3>Set your city first</h3>
+          <p style="color: var(--mut)">Search on the left (or use your location) — then today's times, the countdown and the 7-day view appear instantly.</p>
+        </div>
+
+        <div class="day-tabs" id="day-tabs" style="margin-top: 18px"></div>
+        <div class="tblwrap">
+          <table class="tbl" id="day-tbl">
+            <thead><tr><th>Prayer</th><th>About</th><th>Time</th><th>Countdown</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="meta" style="color: var(--mut); font-size: .8rem; margin-top: 10px" id="hl-note" hidden></p>
+
+        <h2 style="margin-top: 34px">The next 7 days</h2>
+        <div class="tblwrap">
+          <table class="tbl" id="week-tbl">
+            <thead><tr><th>Date</th><th>Fajr</th><th>Sunrise</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="citydb.js"></script>
+<script src="site.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let activeDay = 0; /* 0 = today */
+
+  /* ---------- city picker ---------- */
+  const q = $('cityq'), res = $('cityres');
+  function search() {
+    const v = q.value.trim().toLowerCase();
+    if (v.length < 2) { res.hidden = true; res.innerHTML = ''; return; }
+    const hits = window.CITY_DB.filter(c => c[0].toLowerCase().includes(v)).slice(0, 40);
+    res.hidden = !hits.length;
+    res.innerHTML = hits.map((c, i) =>
+      '<button data-i="' + i + '"><span>' + NS.esc(c[0]) + '</span><span class="cc">' + NS.esc(c[3] || '') + '</span></button>').join('');
+    res.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const c = hits[+b.getAttribute('data-i')];
+      NS.setLoc({ lat: c[1], lon: c[2], city: c[0], tz: c[4] || null, source: 'city' });
+      q.value = ''; res.hidden = true;
+      paintAll();
+    });
+  }
+  q.addEventListener('input', search);
+  $('gps').onclick = () => {
+    if (!navigator.geolocation) { alert('This browser has no geolocation.'); return; }
+    $('gps').textContent = 'Locating…';
+    navigator.geolocation.getCurrentPosition(p => {
+      NS.setLoc({ lat: p.coords.latitude, lon: p.coords.longitude, city: 'My location', tz: null, source: 'device' });
+      $('gps').textContent = '📍 Use my location';
+      paintAll();
+    }, () => { $('gps').textContent = '📍 Use my location'; alert('Location was refused or unavailable — search for your city instead.'); }, { timeout: 12000 });
+  };
+
+  /* ---------- method / asr ---------- */
+  const selM = $('method');
+  selM.innerHTML = Object.keys(NS.METHODS).map(k => '<option value="' + k + '">' + NS.METHODS[k].name + '</option>').join('');
+  selM.value = NS.Store.get('method', 'MWL');
+  selM.onchange = () => { NS.Store.set('method', selM.value); paintAll(); };
+  const selA = $('asr');
+  selA.value = NS.Store.get('asr', 'standard');
+  selA.onchange = () => { NS.Store.set('asr', selA.value); paintAll(); };
+
+  /* ---------- painting ---------- */
+  function dayName(d, i) {
+    const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+    return (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : wd) + ' · ' + d.getDate() + ' ' + NS.GMONTHS[d.getMonth()].slice(0, 3);
+  }
+  function paintTabs() {
+    const tabs = $('day-tabs');
+    let html = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i);
+      html += '<button data-i="' + i + '"' + (i === activeDay ? ' class="on"' : '') + '>' + dayName(d, i) + '</button>';
+    }
+    tabs.innerHTML = html;
+    tabs.querySelectorAll('button').forEach(b => b.onclick = () => { activeDay = +b.getAttribute('data-i'); paintAll(); });
+  }
+  function paintDay() {
+    const d = new Date(); d.setDate(d.getDate() + activeDay);
+    const tt = NS.timesFor(d);
+    if (!tt) return;
+    const info = {};
+    NS.prayerTimesForDate(d, NS.getLoc().lat, NS.getLoc().lon, NS.Store.get('method', 'MWL'), NS.Store.get('asr', 'standard'), NS.hlEffective(NS.getLoc().lat), info);
+    const nowH = new Date().getHours() + new Date().getMinutes() / 60 + new Date().getSeconds() / 3600;
+    let nextName = null;
+    if (activeDay === 0) { const np = NS.nextPrayer(); nextName = np ? np.name : null; }
+    const rows = NS.PRAYERS.map(p => {
+      const m = NS.P_META[p];
+      const isNext = p === nextName;
+      const cd = activeDay === 0 && nowH < tt[p]
+        ? NS.fmtCountdown((tt[p] - nowH) * 3600)
+        : (p === 'sunrise' ? '' : '—');
+      return '<tr' + (isNext ? ' class="next"' : '') + '><td class="t">' + m.name + (isNext ? ' <span class="pill">next</span>' : '') +
+        '</td><td class="en">' + m.sub + '</td><td class="t' + (p === 'sunrise' ? ' en' : '') + '">' + NS.fmtTime(tt[p]) +
+        '</td><td class="arr">' + cd + '</td></tr>';
+    }).join('');
+    $('day-tbl').querySelector('tbody').innerHTML = rows;
+    $('hijri').textContent = NS.hijriToday(d);
+    const hl = $('hl-note');
+    const moved = [];
+    if (info.fajr) moved.push('Fajr'); if (info.isha) moved.push('Isha');
+    if (moved.length) { hl.hidden = false; hl.textContent = 'ℹ️ High-latitude rule in use today: it placed ' + moved.join(' and ') + ' (Middle/Seventh of the Night, as the standard libraries recommend).'; }
+    else hl.hidden = true;
+  }
+  function paintWeek() {
+    const rows = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i);
+      const tt = NS.timesFor(d);
+      rows.push('<tr' + (i === 0 ? ' class="next"' : '') + '><td class="t">' + dayName(d, i) + '</td>' +
+        NS.PRAYERS.map(p => '<td class="' + (p === 'sunrise' ? 'en' : 't') + '">' + NS.fmtTime(tt[p]) + '</td>').join('') + '</tr>');
+    }
+    $('week-tbl').querySelector('tbody').innerHTML = rows.join('');
+  }
+  function paintCount() {
+    const np = NS.nextPrayer();
+    if (!np) return;
+    $('next-name').textContent = NS.P_META[np.name].name + (np.tomorrow ? ' (tomorrow)' : '');
+    $('next-at').textContent = 'at ' + NS.fmtTime(np.at % 24);
+    const nowH = new Date().getHours() + new Date().getMinutes() / 60 + new Date().getSeconds() / 3600;
+    $('next-cd').textContent = 'in ' + NS.fmtCountdown((np.at - nowH) * 3600);
+  }
+  function paintAll() {
+    dispatchEvent(new Event('ns:loc'));
+    const has = NS.locIsSet();
+    $('count-box').hidden = !has;
+    $('noloc2').hidden = has;
+    if (!has) {
+      $('cur-city').textContent = 'No city set yet.';
+      $('day-tbl').querySelector('tbody').innerHTML = '';
+      $('week-tbl').querySelector('tbody').innerHTML = '';
+      return;
+    }
+    const loc = NS.getLoc();
+    $('cur-city').innerHTML = '<b style="color: var(--ink)">' + NS.esc(loc.city || 'My location') + '</b> · ' + loc.lat.toFixed(2) + '°, ' + loc.lon.toFixed(2) + '°' + (loc.source === 'device' ? ' · GPS' : '');
+    paintTabs(); paintDay(); paintWeek(); paintCount();
+  }
+  paintAll();
+  setInterval(() => { if (NS.locIsSet()) { paintCount(); if (activeDay === 0) paintDay(); } }, 1000);
+})();
+</script>
+</body>
+</html>

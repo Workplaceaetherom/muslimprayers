@@ -1,0 +1,13 @@
+# signing keys never enter this repository
+*.jks
+*.keystore
+*.pk8
+*.pem
+KEYS*.md
+KEYS*.txt
+KEY-CREDENTIALS*
+# binaries and local junk
+*.apk.bak
+*.idsig
+.DS_Store
+Thumbs.db

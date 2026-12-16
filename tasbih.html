@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasbih Counter — Muslim Prayers</title>
+<meta name="description" content="A digital tasbih: a big satisfying counter with 33, 99 and 100 targets, a dhikr selector, tap or press the spacebar — and your count survives closing the tab.">
+<script src="site-engine.js"></script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body data-page="tasbih">
+
+<header class="hero" style="padding: 38px 0 42px">
+  <div class="wrap">
+    <h1 style="font-size: clamp(1.6rem, 4vw, 2.3rem)">Tasbih</h1>
+    <p class="sub">Count your dhikr — tap the button or press the spacebar. The count keeps itself on your device, so you can close the tab and carry on later.</p>
+  </div>
+</header>
+
+<section class="pad" style="padding-top: 30px">
+  <div class="wrap">
+    <div class="tas panel">
+      <div class="chips" id="targets"></div>
+      <div class="chips" id="dhikrs"></div>
+
+      <div class="ringwrap">
+        <svg viewBox="0 0 240 240">
+          <circle class="ringbg" cx="120" cy="120" r="104"></circle>
+          <circle class="ringfg" id="ring" cx="120" cy="120" r="104" stroke-dasharray="653.45" stroke-dashoffset="653.45"></circle>
+        </svg>
+        <div class="cnt"><b id="cnt">0</b><span id="left">of 33</span></div>
+      </div>
+
+      <button class="tapper" id="tap">Count — <span id="dhikr-now">SubhanAllah</span></button>
+      <div class="row">
+        <button class="btn d" id="undo">↩ Undo one</button>
+        <button class="btn d" id="reset">Reset count</button>
+      </div>
+      <p class="meta" style="color: var(--mut); font-size: .8rem; margin-top: 14px">The ring fills toward your target. At 33 · 99 · 100 the app and the website both give a gentle vibration on phones.</p>
+    </div>
+  </div>
+</section>
+
+<script src="site.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const DHIKRS = ['SubhanAllah', 'Alhamdulillah', 'Allahu Akbar', 'La ilaha illallah', 'Astaghfirullah', 'Salawat'];
+  const st = NS.Store.get('web.tasbih', { count: 0, target: 33, dhikr: DHIKRS[0] });
+  let count = st.count || 0, target = st.target || 33, dhikr = DHIKRS.includes(st.dhikr) ? st.dhikr : DHIKRS[0];
+  const CIRC = 653.45;
+
+  function save() { NS.Store.set('web.tasbih', { count, target, dhikr }); }
+  function paint() {
+    $('cnt').textContent = count;
+    $('left').textContent = 'of ' + target + (count >= target ? ' — complete ✓' : ' · ' + (target - count) + ' left');
+    $('ring').style.strokeDashoffset = (CIRC * (1 - Math.min(1, count / target))).toFixed(1);
+    $('dhikr-now').textContent = dhikr;
+    $('targets').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.getAttribute('data-t') === target));
+    $('dhikrs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.getAttribute('data-d') === dhikr));
+    save();
+  }
+  function bump() {
+    count++;
+    if (count === target || count === 33 || count === 99 || count === 100) {
+      try { navigator.vibrate && navigator.vibrate([40, 60, 40]); } catch (e) {}
+    }
+    paint();
+  }
+
+  $('targets').innerHTML = [33, 99, 100, 1000].map(t => '<button data-t="' + t + '">' + t + '</button>').join('');
+  $('targets').querySelectorAll('button').forEach(b => b.onclick = () => { target = +b.getAttribute('data-t'); count = 0; paint(); });
+  $('dhikrs').innerHTML = DHIKRS.map(d => '<button data-d="' + d + '">' + d + '</button>').join('');
+  $('dhikrs').querySelectorAll('button').forEach(b => b.onclick = () => { dhikr = b.getAttribute('data-d'); paint(); });
+
+  $('tap').onclick = bump;
+  $('undo').onclick = () => { count = Math.max(0, count - 1); paint(); };
+  $('reset').onclick = () => { if (confirm('Reset the count to zero?')) { count = 0; paint(); } };
+  addEventListener('keydown', e => {
+    if (e.code === 'Space' && !e.repeat && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { e.preventDefault(); bump(); }
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
