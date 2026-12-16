@@ -1,0 +1,69 @@
+/* Muslim Prayers — PWA additions (banner, home hint, desktop frame).
+   The app's own stylesheet is untouched; everything here is additive and
+   prefixed pwa-/pb- so nothing collides. */
+
+/* ---------- the install / download banner ---------- */
+#pwa-banner {
+  position: fixed; z-index: 60;
+  left: 12px; right: 12px;
+  bottom: calc(var(--nav-h, 64px) + var(--nav-lift, 0px) + 18px);
+  display: none; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 18px;
+  background: rgba(14, 42, 32, .92);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  border: 1px solid rgba(255, 255, 255, .12);
+  font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  animation: pb-in .3s ease;
+}
+@keyframes pb-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+#pwa-banner .pb-ic { font-size: 26px; line-height: 1; }
+#pwa-banner .pb-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#pwa-banner .pb-tx b { font-size: .92rem; }
+#pwa-banner .pb-tx span { font-size: .78rem; opacity: .75; }
+#pwa-banner .pb-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#pwa-banner .pb-b {
+  text-decoration: none; cursor: pointer; font-weight: 700;
+  border: none; border-radius: 999px; padding: 9px 16px; font-size: .82rem;
+}
+#pwa-banner .pb-main { background: #10b981; color: #052e21; }
+#pwa-banner .pb-alt { background: rgba(255, 255, 255, .14); color: #fff; }
+#pwa-banner .pb-ghost { background: transparent; color: #d3e7dd; padding: 9px 10px; }
+#pwa-banner .pb-x {
+  background: transparent; border: none; color: #9db8ab;
+  font-size: 1.25rem; line-height: 1; padding: 4px 6px; cursor: pointer;
+}
+
+/* the subtle home-header hint (double-ID selector: the app has its own
+   #hero a rules that would otherwise out-rank a single ID) */
+#hero #pwa-home-hint {
+  position: absolute; right: 14px; bottom: 10px;
+  text-decoration: none; font-size: .7rem; font-weight: 700;
+  color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .14);
+  padding: 5px 10px; border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+/* ---------- desktop / tablet: frame the phone app in a centred column ----------
+   pwa.css loads before the app's inline stylesheet, so same-specificity
+   rules would lose the cascade — the frame properties below are marked
+   !important deliberately (they only exist in this media query). */
+@media (min-width: 780px) {
+  html { background: radial-gradient(1200px 700px at 50% -10%, #14523d 0%, #0b3d2e 45%, #07281e 100%); }
+  body, #app {
+    max-width: 560px !important;
+  }
+  body { margin: 0 auto !important; position: relative !important; box-shadow: 0 0 60px rgba(0, 0, 0, .45); }
+  header { left: calc(50% - 268px) !important; right: calc(50% - 268px) !important; }
+  nav { left: calc(50% - 268px) !important; right: calc(50% - 268px) !important; }
+  #status-scrim { left: calc(50% - 280px) !important; right: calc(50% - 280px) !important; }
+  #pwa-banner { left: calc(50% - 268px); right: calc(50% - 268px); }
+}
+@media (min-width: 780px) and (min-height: 900px) {
+  html::after {
+    content: "Muslim Prayers — the phone app, right here. Open it on your phone or install it (menu → Install app).";
+    position: fixed; top: 16px; left: 0; right: 0; text-align: center;
+    color: rgba(255, 255, 255, .55); font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: .78rem; pointer-events: none; z-index: 1;
+  }
+}
