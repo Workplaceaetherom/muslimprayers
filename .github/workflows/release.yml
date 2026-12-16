@@ -120,7 +120,4 @@ jobs:
           git add releases.json assets/qr-download.png README.md
           if git diff --cached --quiet; then echo "nothing to update"; else git commit -m "release: ${{ steps.apk.outputs.file }}"; git push; fi
 
-      - name: Publish to GitHub Pages
-        if: ${{ !env.ACT }}
-        uses: actions/deploy-pages@v4
-        with: {}
+    
