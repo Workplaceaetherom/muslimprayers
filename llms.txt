@@ -1,0 +1,26 @@
+# Muslim Prayers
+
+> Prayer times with adhan alarms, the full Quran with translations and
+> recitation, a Qibla compass, duas and a tasbih counter. Ten themes,
+> fully offline, no ads, no tracking. Android app + full website + installable
+> web app (PWA).
+
+This site is a complete multi-page WEBSITE (every feature of the app as
+website pages), the live phone app (app.html — installable on any phone,
+works offline), the download center (download.html — direct APK + QR +
+release feed) and the app's source code, all in one repository. The
+website and the app share settings (city, method, Asr, theme, mode) on
+the same device via localStorage — no accounts, no server.
+
+- website home: index.html (landing with live prayer widget)
+- prayer times page: prayer.html (city picker, methods, countdown, 7-day view)
+- Quran page: quran.html (114 surahs, EN/Urdu/Hindi translations, recitation, bookmarks)
+- duas page: duas.html (Prophets, Khulafa-e-Rashideen, Sahaba, scholars)
+- Qibla page: qibla.html (bearing, compass rose, distance to the Kaaba)
+- tasbih page: tasbih.html (counter with 33/99/100 targets and dhikr selector)
+- settings page: settings.html (theme, mode, city, method, Asr — shared with the app)
+- app: app.html (the whole phone application)
+- download page: download.html
+- release feed (JSON, auto-updated): releases.json
+- privacy policy: privacy.html
+- APK: releases/ (latest: v2.42, sha256 432887b4bb847ebf8bc370661179dfb820229c017b01cd55e98ac27bf2269d08)
