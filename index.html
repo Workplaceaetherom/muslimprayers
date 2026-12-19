@@ -1,0 +1,2635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- V234-FIX (B36 — "I should never be able to zoom in and zoom out in
+     the whole app, it's not a webpage, it's an APK"): pinch-zoom is dead
+     at THREE layers — the viewport meta (user-scalable=no +
+     maximum-scale=1), CSS touch-action (pinch-zoom denied on the root),
+     and a JS gesture guard (any 2+ finger move is prevented). Text size
+     changes only through the A+ / A− controls, never through fingers. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Muslim Prayers</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0b3d2e">
+<link rel="stylesheet" href="pwa.css">
+<script src="pwa.js" defer></script>
+
+<!-- v2.15: PRE-PAINT — data-accent + mode + the raw theme vars are applied
+     from localStorage BEFORE the first paint (no wrong-theme flash). Runs
+     identically in the browser, the PWA and the APK web view: same file,
+     same storage. No network, no layout — 8 theme-pair assignments. -->
+<script>
+(function () {
+  try {
+    var G = function (k, d) { try { var v = localStorage.getItem('noor.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+    var T = { emeraldglow:['#0b3d2e','#17c964','#4fe3a1'], royalpurple:['#2a1055','#7c3aed','#a78bfa'],
+              sunsetgold:['#4a2408','#f59e0b','#fbbf24'], oceanblue:['#0c2a66','#3b82f6','#7db4ff'],
+              rosecrimson:['#4c0d24','#f43f5e','#fb7185'], tealmint:['#04302e','#14b8a6','#5eead4'],
+              coralpeach:['#4a1d16','#fb7233','#fda26c'], skyindigo:['#1e1b4b','#6366f1','#a5b4fc'],
+              forestlime:['#1a2e05','#84cc16','#bef264'], magentanova:['#3f0733','#d946ef','#f0abfc'] };
+    /* v2.23: an old stored id migrates here too, BEFORE the first paint */
+    var MIG = { green:'emeraldglow', ocean:'oceanblue', indigo:'skyindigo', plum:'royalpurple',
+                rose:'rosecrimson', sand:'sunsetgold', teal:'tealmint', slate:'skyindigo' };
+    /* v2.24: the DEFAULT theme is ROYAL PURPLE — the user must SEE the new
+       build the moment it opens. An old stored id migrates BEFORE paint. */
+    var id = G('theme', 'royalpurple'); if (MIG[id]) id = MIG[id]; if (!T[id]) id = 'royalpurple';
+    var mode = G('mode', 'light');
+    var t = T[id], hi = t[2], dark = mode !== 'light';
+    var root = document.documentElement;
+    root.setAttribute('data-accent', id);
+    if (mode === 'dark') root.className = 'dark'; else if (mode === 'amoled') root.className = 'amoled';
+    var s = root.style;
+    s.setProperty('--sky1', t[0]); s.setProperty('--sky2', t[1]);
+    s.setProperty('--accent', dark ? hi : t[1]); s.setProperty('--accent2', dark ? hi : t[0]);
+    s.setProperty('--accent-soft', 'rgba(' + parseInt(hi.slice(1,3),16) + ',' + parseInt(hi.slice(3,5),16) + ',' + parseInt(hi.slice(5,7),16) + ',' + (dark ? .18 : .14) + ')');
+    s.setProperty('--mesh1', 'rgba(' + parseInt(t[0].slice(1,3),16) + ',' + parseInt(t[0].slice(3,5),16) + ',' + parseInt(t[0].slice(5,7),16) + ',' + (dark ? .20 : .26) + ')');
+    s.setProperty('--mesh2', 'rgba(' + parseInt(t[1].slice(1,3),16) + ',' + parseInt(t[1].slice(3,5),16) + ',' + parseInt(t[1].slice(5,7),16) + ',' + (dark ? .18 : .22) + ')');
+    s.setProperty('--mesh3', 'rgba(' + parseInt(t[2].slice(1,3),16) + ',' + parseInt(t[2].slice(3,5),16) + ',' + parseInt(t[2].slice(5,7),16) + ',' + (dark ? .30 : .18) + ')');
+    s.setProperty('--hi', hi);
+  } catch (e) {}
+})();
+</script>
+<style>
+:root {
+  --bg:#eef4f0; --card:#ffffff; --card2:#f0f5f1; --text:#15251d; --muted:#5a6f63;
+  --line:#dfe8e2; --accent:#0d7a57; --accent2:#0a5f43; --accent-soft:rgba(13,122,87,.14);
+  --gold:#c9a53c; --danger:#c0392b; --nav-h:64px; --radius:18px;
+  --sky1:#1a4b3f; --sky2:#0d7a57;
+  --glass:#ffffff; --glass-line:#dfe8e2; --glassy:rgba(255,255,255,.58);
+  /* v3.2 R2: the QURAN FONT — one variable for every Arabic surface; the
+     JS sets it from the stored choice (see applyQuranFont in app.js) */
+  --quran-font:'AmiriQuran','Amiri',serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin:0; padding:0; height:100%; overflow:hidden; }
+/* V234 (B36): the whole app is finger-SCROLLABLE but never finger-
+   ZOOMABLE — pinch-zoom is denied at the touch-action layer too. */
+html, body, #app, .page, .sheet { touch-action: pan-x pan-y; }
+/* V235-FIX (B45 — "when clicking it's highlighting the stuff which is
+   making it shade black, I can't read it properly"): that black shade is
+   the BROWSER's own tap-selection highlight painting over the lesson's
+   Arabic letters and the Quran lines. This is a reader, not a copy
+   source: tap/long-press text selection is OFF app-wide (inputs and
+   textareas stay fully selectable for search boxes), and whatever
+   remains selectable paints in the soft theme tint instead of black. */
+html, body { -webkit-user-select:none; user-select:none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select:text; user-select:text; }
+::selection { background:var(--accent-soft); color:var(--text); }
+body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background:var(--bg); color:var(--text); }
+#app { display:flex; flex-direction:column; height:100dvh; }
+/* v3.2 R2: the floating header sits OVER the pages — the scroller fills
+   the full height and the header pins itself sticky on top of it */
+#pages { position:relative; z-index:1; }
+
+@font-face { font-family:'AmiriQuran'; src:url('../fonts/AmiriQuran-Regular.ttf'); }
+@font-face { font-family:'Amiri'; src:url('../fonts/Amiri-Regular.ttf'); }
+/* v3.2 R2 (user request: "multiple Quran font options — QPC Hafs and the
+   qul.tarteel.ai library"): four additions from the QUL/Tarteel Quran
+   font library (static-cdn.tarteel.ai/qul/fonts) + the Quran Publishing
+   Complex's official Hafs release — all bundled IN THE APP (offline,
+   like the existing Amiri pair), all verified to cover the full Uthmani
+   text including the ayah-end sign ۝ and the wasla ligatures. */
+@font-face { font-family:'QPCHafs'; src:url('../fonts/QPCHafs-Regular.ttf'); }
+@font-face { font-family:'DigitalKhatt'; src:url('../fonts/DigitalKhatt-Regular.otf'); }
+@font-face { font-family:'KFGQPCNastaleeq'; src:url('../fonts/KFGQPCNastaleeq-Regular.ttf'); }
+@font-face { font-family:'IndoPakNastaleeq'; src:url('../fonts/IndoPakNastaleeq-Regular.woff2'); }
+
+/* ---------- header ----------
+   v3.2 R2 (user report: "the top section with name/location/retry — make
+   it glassy and floating and smooth and a little transparent, according
+   to the theme"): the header is now a FLOATING GLASS PILL — it stays
+   pinned over the scrolling pages, translucent with a real blur (the
+   content scrolls through it), rounded, with the theme's own colors as
+   a soft gradient under the frost, a hairline border and a layered
+   shadow. It matches the floating nav bar at the bottom, so the app now
+   has one consistent glass language. */
+/* V236-F11 ("on top make the same color line or some blur so I can see
+   my battery and time properly"): a fixed scrim band over the status-bar
+   zone — a soft dark gradient with a blur, so the system's battery/clock
+   icons always sit on a quiet, consistent backdrop instead of fighting
+   the page behind them. It lives UNDER the header pill (z 27 < 28) and
+   never intercepts touches. */
+/* V242-D1 (user report: "you did not reduce the blur on top"): on a
+   full-bleed webview that does not report the status bar inset (WebViews
+   map only display CUTOUTS), the scrim was 4px while the HEADER PILL sat
+   at 8px — right over the time/battery column, which is what actually
+   read as "too much blur on top". The app now measures this at boot and
+   sets --top-fb (28px) whenever no inset is reported but the webview is
+   full-bleed: the header moves below the status bar, and the scrim
+   shrinks to EXACTLY the column (no extra px), much lighter (.22) with
+   a soft 4px blur. Phones that report the inset keep using it as-is. */
+#status-scrim { position:fixed; top:0; left:0; right:0;
+  height:calc(max(env(safe-area-inset-top, 0px), var(--top-fb, 0px)));
+  z-index:27; pointer-events:none;
+  background:linear-gradient(180deg, rgba(8,14,11,.22), rgba(8,14,11,0));
+  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+@media (prefers-reduced-motion: reduce) { #status-scrim { -webkit-backdrop-filter:none; backdrop-filter:none; } }
+header {
+  position:fixed; top:calc(6px + max(env(safe-area-inset-top, 0px), var(--top-fb, 0px))); left:12px; right:12px; z-index:28;
+  padding:11px 16px; color:#fff;
+  border-radius:20px; overflow:visible;
+  background: linear-gradient(135deg, var(--sky1), var(--sky2));
+  /* v1.5: hide on scroll-down, float back on scroll-up (JS toggles the class) */
+  transition:transform .28s ease, opacity .28s ease;
+}
+header.hide { transform:translateY(calc(-100% - 12px - max(env(safe-area-inset-top, 0px), var(--top-fb, 0px)))); opacity:0; pointer-events:none; }
+@media (prefers-reduced-motion: reduce) { header { transition:none; } }
+header::before {
+  content:''; position:absolute; inset:0;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.22); border-radius:20px;
+  pointer-events:none; overflow:hidden;
+  box-shadow:0 8px 26px rgba(10,30,22,.28), inset 0 1px 0 rgba(255,255,255,.14);
+}
+header .h-title { font-size:18px; font-weight:800; position:relative; z-index:1; cursor:pointer; }
+header .h-sub { display:block; font-size:11.5px; opacity:.9; font-weight:400; margin-top:1px; }
+header .h-btns { position:absolute; right:12px; top:50%; transform:translateY(-50%); display:flex; gap:8px; z-index:1; }
+.hbtn {
+  width:36px; height:36px; border-radius:12px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.16);
+  color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;
+}
+.hbtn:active { background:rgba(255,255,255,.30); }
+.hbtn svg { width:17px; height:17px; }
+
+/* ---------- pages ---------- */
+#pages { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--bg); }
+.page { display:none; padding:calc(76px + max(env(safe-area-inset-top, 0px), var(--top-fb, 0px))) 14px calc(var(--nav-h) + 26px + var(--nav-lift, 0px)); }
+.page.active { display:block; animation: fadein .18s ease; }
+@keyframes fadein { from { opacity:.4; transform:translateY(4px);} to { opacity:1; transform:none; } }
+
+/* ---------- nav ---------- */
+nav {
+  /* v3.2 (user request: "make the nav bar glassy and floating"): a floating
+     pill — detached from the edges with rounded corners, frosted glass
+     (blur + translucency so the page scrolls through it), a soft shadow and
+     a hairline top highlight. The safe-area inset sits BELOW the pill so
+     gesture navigation never overlaps it. Same buttons, same height, same
+     z-order — nothing else changes. */
+  /* V241-D2 (user report: "my mobile uses buttons below the screen — it
+     is not adjusting, difficult to navigate"): on full-bleed webviews the
+     system bar overlays the page and env(safe-area-inset-bottom) stays 0
+     (a WebView only maps display CUTOUTS, not navigation bars). JS sets
+     --nav-lift when it detects the webview filling the whole screen, and
+     the bar clears BOTH the 3-button bar and the gesture zone. */
+  position:fixed; bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--nav-lift, 0px)));
+  left:12px; right:12px; height:var(--nav-h); z-index:30;
+  display:flex; border-radius:22px;
+  background:var(--glass);
+  border:1px solid var(--glass-line);
+  box-shadow:0 10px 30px rgba(0,0,0,.30), 0 2px 8px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.07);
+  overflow:hidden;
+}
+nav button {
+  flex:1; border:none; background:none; color:var(--muted);
+  font-family:inherit; font-size:10.5px; font-weight:600; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  padding:6px 2px; position:relative; transition:color .18s ease;
+}
+nav button.active { color:var(--accent); }
+nav button.active::before {
+  content:''; position:absolute; inset:auto 22% 4px 22%; height:26%; border-radius:999px;
+  background:radial-gradient(ellipse at center, var(--accent-soft), transparent 72%);
+}
+nav button .tab-ic { height:24px; display:flex; align-items:center; justify-content:center; position:relative; z-index:1; }
+nav button .tab-ic svg { width:21px; height:21px; }
+
+/* ---------- cards ---------- */
+/* v3.2.2 glassy UI: frosted translucent cards + soft inner light, on a
+   soft gradient backdrop so the blur has something to catch. */
+#pages { background:
+  radial-gradient(circle at 15% 5%, var(--accent-soft), transparent 42%),
+  radial-gradient(circle at 88% 95%, rgba(201,165,60,.12), transparent 45%),
+  var(--bg); }
+.card { background:var(--glass);
+  border:1px solid var(--glass-line); border-radius:var(--radius); padding:16px; margin-bottom:14px;
+  box-shadow:0 2px 10px rgba(20,40,30,.06), inset 0 1px 0 rgba(255,255,255,.7); }
+.card h3 { margin:0 0 10px; font-size:15px; display:flex; align-items:center; gap:8px; }
+.card h3 svg { width:17px; height:17px; color:var(--accent); }
+.badge { font-size:10px; font-weight:800; background:var(--accent-soft); color:var(--accent); padding:3px 8px; border-radius:8px; letter-spacing:.4px; }
+.badge.red { background:rgba(192,57,43,.12); color:var(--danger); }
+.hint { font-size:12px; color:var(--muted); line-height:1.5; }
+.mt8{margin-top:8px}.mt16{margin-top:16px}.center{text-align:center}
+.sep { border:none; border-top:1px solid var(--line); margin:14px 0; }
+button:disabled { opacity:.5; }
+
+/* ---------- hero ---------- */
+#hero { position:relative; border-radius:var(--radius); color:#fff; padding:18px 20px; margin-bottom:14px;
+  background:linear-gradient(135deg,var(--sky1),var(--sky2)); overflow:hidden; }
+#hero::after { content:''; position:absolute; inset:0; background:
+  radial-gradient(circle at 85% 15%, rgba(255,255,255,.14), transparent 40%); pointer-events:none; }
+.hero-top { display:flex; justify-content:space-between; align-items:flex-start; }
+.hp-label { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; opacity:.8; }
+.hp-name { font-size:26px; font-weight:800; margin-top:2px; }
+.hp-time { font-size:15px; opacity:.9; font-variant-numeric: tabular-nums; }
+.hero-clock { font-size:22px; font-weight:800; font-variant-numeric: tabular-nums; }
+.hp-count { font-size:13px; opacity:.9; margin-top:6px; font-variant-numeric: tabular-nums; }
+.progressbar { height:5px; background:rgba(255,255,255,.25); border-radius:3px; margin-top:12px; overflow:hidden; }
+.progressbar > div { height:100%; background:#fff; border-radius:3px; transition:width 1s linear; }
+.hero-dates { display:flex; justify-content:space-between; margin-top:12px; font-size:12.5px; }
+.hero-dates b { display:block; font-size:13.5px; }
+.hero-dates span { opacity:.8; font-size:11px; }
+.hero-orn { position:absolute; right:-12px; bottom:-14px; width:110px; height:110px; opacity:.25; }
+
+/* ---------- prayer rows ---------- */
+#prayer-list { margin:0 -6px; }
+.pray-row { display:flex; align-items:center; gap:12px; padding:12px 10px; border-bottom:1px solid var(--line); }
+.pray-row:last-child { border-bottom:none; }
+.pray-row.next { background:var(--accent-soft); border-radius:12px; }
+.pray-row.next .p-name { color:var(--accent2); }
+.p-ic { width:34px; height:34px; border-radius:11px; background:var(--accent-soft); color:var(--accent);
+  display:flex; align-items:center; justify-content:center; flex:none; }
+.p-ic svg { width:17px; height:17px; }
+.p-name { flex:1; font-weight:700; font-size:14.5px; }
+.p-name small { display:block; font-weight:500; color:var(--muted); font-size:11px; margin-top:1px; }
+.p-time { font-weight:800; font-size:15px; font-variant-numeric: tabular-nums; }
+
+/* ---------- alarms page big toggles ---------- */
+#alarm-prayer-list .pray-row { padding:14px 12px; }
+.bigswitch { position:relative; width:56px; height:32px; flex:none; }
+.bigswitch input { opacity:0; width:0; height:0; position:absolute; }
+.bigswitch .track {
+  position:absolute; inset:0; border-radius:18px; background:#c9d5cd; transition:background .18s; cursor:pointer;
+}
+/* v2.1: the OFF track was LIGHT GREY in every mode — on AMOLED every
+   alarm row showed a bright grey pill. Dark modes get a dim track. */
+body.dark .bigswitch .track, body.amoled .bigswitch .track { background:#243128; }
+body.amoled .bigswitch .track { background:#1a231d; }
+.bigswitch .track::after {
+  content:''; position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%;
+  background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); transition:left .18s;
+}
+.bigswitch input:checked + .track { background:var(--accent-btn); }
+.bigswitch input:checked + .track::after { left:27px; }
+.bigswitch input:focus-visible + .track { outline:2px solid var(--accent); outline-offset:2px; }
+
+.next-alarm-row { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px dashed var(--line); font-size:13.5px; }
+.next-alarm-row:last-child { border-bottom:none; }
+.next-alarm-row .na-day { color:var(--accent); font-weight:800; min-width:86px; font-variant-numeric: tabular-nums; }
+.next-alarm-row .na-name { flex:1; font-weight:600; }
+.next-alarm-row .na-time { font-weight:800; font-variant-numeric: tabular-nums; }
+
+/* ---------- daily cards ---------- */
+.daily-card .d-type { font-size:11px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--accent); display:flex; align-items:center; gap:6px; }
+.daily-card .d-type svg { width:14px; height:14px; }
+.d-ar { font-family:var(--quran-font); font-size:20px; line-height:var(--quran-font-lh, 2.1); text-align:right; margin:10px 0 4px; direction:rtl; }
+.d-en { font-size:13px; color:var(--text); line-height:1.55; }
+/* V238-B2: the hadith explanation block — visually separate from the
+   translation (a soft panel, "What it means" label) so the card reads
+   Arabic → translation → meaning, not Arabic → one line. */
+.d-exp { font-size:13px; line-height:1.6; color:var(--text); margin-top:10px; padding:10px 12px;
+  background:var(--card2, rgba(127,127,127,.08)); border-left:3px solid var(--accent, #2e7d5b);
+  border-radius:10px; }
+.d-exp b { display:block; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:4px; }
+.d-src { font-size:11px; color:var(--muted); margin-top:6px; }
+/* v3.2: the tappable reference chip (hadith source, event references) */
+.ref-chip { border:1px solid var(--glass-line); background:var(--glass); color:var(--accent2);
+  font-family:inherit; font-size:11.5px; font-weight:700; padding:6px 12px; border-radius:999px;
+  cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+/* v3.2: the reference popup body */
+.ref-popup { padding:2px 2px 8px; }
+.rp-ar { font-family:var(--quran-font); font-size:21px; line-height:2.05; text-align:right; color:var(--text);
+  padding:14px 4px; border-bottom:1px dashed var(--line); }
+.rp-tr { font-size:12.5px; color:var(--muted); line-height:1.6; padding:10px 4px; font-style:italic; }
+.rp-en { font-size:14.5px; color:var(--text); line-height:1.75; padding:6px 4px 12px; }
+.rp-src { font-size:11.5px; color:var(--accent); font-weight:800; padding:2px 4px 10px; letter-spacing:.02em; }
+.rp-actions { display:flex; gap:8px; align-items:center; }
+/* v3.2 R2 (user report: "the play button is huge"): a COMPACT pill button
+   — auto width, not stretched, matching the small buttons everywhere
+   else. .sheet-btn is full-width by default, so every property that
+   stretches it is overridden here. */
+#sheet-body .rp-actions .sheet-btn {
+  flex:0 0 auto !important; width:auto !important; max-width:220px; align-self:flex-start !important;
+  display:inline-flex !important; align-items:center; justify-content:center; gap:7px;
+  padding:9px 20px; font-size:13px; border-radius:999px !important;
+}
+#sheet-body .rp-actions .sheet-btn svg { width:14px; height:14px; flex:none; }
+.btn-small { background:var(--glass); color:var(--accent2); font-family:inherit; font-size:12px; font-weight:700;
+  padding:9px 14px; border-radius:11px; cursor:pointer; border:1px solid var(--glass-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 1px 4px rgba(20,40,30,.07); }
+.btn-small svg { width:13px; height:13px; vertical-align:-2px; margin-right:4px; }
+.btn-small:active { transform:scale(.96); }
+
+/* ---------- banners ---------- */
+#jumuah-banner { display:none; align-items:center; gap:10px; background:var(--gold); color:#fff; border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+#jumuah-banner.show { display:flex; }
+#jumuah-banner b { display:block; font-size:14px; }
+#jumuah-banner small { font-size:12px; opacity:.9; }
+#jumuah-banner .j-ic { width:34px; height:34px; border-radius:10px; background:rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; }
+#jumuah-banner .j-ic svg { width:19px; height:19px; }
+#loc-banner { display:none; align-items:center; gap:10px; background:var(--accent-soft); border:1px dashed var(--accent); color:var(--accent2);
+  border-radius:14px; padding:10px 14px; font-size:12.5px; margin-bottom:12px; }
+#loc-banner.show { display:flex; }
+#loc-banner b { font-size:13px; }
+#loc-banner .s-ic { width:30px; height:30px; border-radius:9px; background:rgba(255,255,255,.5); color:var(--accent2); display:flex; align-items:center; justify-content:center; flex:none; }
+#loc-banner .s-ic svg { width:15px; height:15px; }
+#prohibited-card { display:none; border-left:4px solid var(--danger); }
+#prohibited-card.show { display:block; }
+#prohibited-card h3 { color:var(--danger); }
+#prohibited-card .pt-times { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
+#prohibited-card .pt-chip { background:rgba(192,57,43,.1); color:var(--danger); font-weight:700; padding:6px 12px; border-radius:10px; font-size:13px; font-variant-numeric: tabular-nums; }
+#prohibited-card .pt-why { font-size:12px; color:var(--muted); }
+
+/* ---------- battery ---------- */
+.batt-row { display:flex; align-items:center; gap:14px; }
+.b-icon { font-size:34px; }
+.b-pct { font-size:22px; font-weight:800; }
+.batt-stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+.bs { background:var(--card2); border-radius:12px; padding:10px; text-align:center; }
+.bs b { display:block; font-size:17px; color:var(--accent2); }
+.bs span { font-size:10.5px; color:var(--muted); }
+
+/* ---------- settings ---------- */
+.set-group { margin-bottom:18px; }
+.set-group h4 { margin:0 0 8px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); }
+.set-row { display:flex; align-items:center; gap:12px; background:var(--card); padding:12px 14px; margin-bottom:2px; flex-wrap:wrap; }
+.set-row:first-of-type { border-radius:var(--radius) var(--radius) 2px 2px; }
+.set-row:last-of-type { border-radius:2px 2px var(--radius) var(--radius); }
+.set-row:only-of-type { border-radius:var(--radius); }
+.s-ic { width:34px; height:34px; border-radius:11px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; flex:none; }
+.s-ic svg { width:17px; height:17px; }
+.s-info { flex:1; min-width:0; }
+.s-title { font-weight:700; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.s-sub { font-size:11.5px; color:var(--muted); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* v3.3.3 — the settings alignment fix. v3.3.1/2 upgraded the selects to
+   custom dropdown buttons whose base rule is width:100%: inside a flex
+   .set-row that resolved to the FULL ROW width, which squeezed .s-info
+   (title + sub) to zero width and wrecked every dropdown row. Now the
+   info block owns the flexible space and every dropdown button is a
+   fixed right-hand column (iOS-style); titles ellipsize instead of being
+   crushed, and a too-tight row wraps instead of overflowing. */
+.set-row .s-info { flex:1 1 110px; min-width:0; }
+.set-row .cs-btn { flex:0 0 148px; width:148px; max-width:148px; }
+.row .cs-btn { flex:0 0 150px; width:150px; max-width:150px; }
+@media (max-width:380px) {
+  .set-row .cs-btn { flex-basis:124px; width:124px; max-width:124px; }
+  .row .cs-btn { flex-basis:128px; width:128px; max-width:128px; }
+}
+.row select, .set-row select {
+  border:1px solid var(--glass-line); border-radius:12px; padding:10px 12px; font-family:inherit;
+  font-size:13px; font-weight:600; background:var(--glass); color:var(--text); max-width:46vw; min-height:26px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 1px 4px rgba(20,40,30,.06);
+  appearance:none; -webkit-appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%235a6f63' stroke-width='1.6' fill='none' stroke-linecap='round'/></svg>");
+  background-repeat:no-repeat; background-position:right 12px center; padding-right:30px;
+}
+.row select:focus, .set-row select:focus, .quran-toolbar select:focus { outline:2px solid var(--accent); outline-offset:1px; }
+/* ---------- v3.3.1: themed custom dropdowns (native <select> popups are the
+   "generic" look the user hates — every select is replaced by this styled
+   button; tapping opens the app's own glass bottom sheet with the options) ---------- */
+.cs-btn { display:flex; align-items:center; gap:8px; width:100%; min-width:0; text-align:left;
+  border:1px solid var(--glass-line); border-radius:12px; padding:11px 12px 11px 13px; font-family:inherit;
+  font-size:13px; font-weight:700; background:var(--glass); color:var(--text); cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 1px 4px rgba(20,40,30,.06);
+  transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.cs-btn:active { transform:scale(.97); border-color:var(--accent-btn); }
+.cs-btn:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.cs-btn .cs-val { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cs-btn .cs-chev { flex:none; width:11px; height:7px; color:var(--muted);
+  transition:transform .18s cubic-bezier(.2,.9,.3,1.4); }
+.cs-btn .cs-chev svg { width:11px; height:7px; display:block; }
+/* v2.16: language group headers inside the select sheet (the translation
+   list is 618 options in 148 languages). */
+.cs-group { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); padding:12px 4px 4px; border-top:1px solid var(--line); }
+.cs-group:first-child { border-top:none; padding-top:4px; }
+.cs-opt { padding:13px 6px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px;
+  cursor:pointer; transition:background .12s ease; border-radius:8px; }
+.cs-opt:active { background:var(--accent-soft); }
+.cs-opt .cs-o-label { flex:1; min-width:0; font-size:13.5px; font-weight:600; line-height:1.45; }
+.cs-opt .cs-check { flex:none; color:var(--accent); font-weight:900; font-size:15px; }
+.cs-opt.cs-sel .cs-o-label { color:var(--accent); font-weight:800; }
+body.dark .cs-btn, body.amoled .cs-btn { box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 1px 4px rgba(0,0,0,.25); }
+.theme-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+/* v2.28 (user request: "Multi-Color Swatch / Palette Card"): every theme
+   is a full PALETTE CARD — a colored header (the accent) carrying the
+   theme name + a deep base square, and a 4-chip palette row (base ·
+   accent · highlight · tint) beneath. Ten cards, each visibly its own
+   complete color skin. */
+.theme-swatch { height:64px; border-radius:14px; border:2px solid transparent; cursor:pointer;
+  position:relative; display:flex; flex-direction:column; overflow:hidden; padding:0;
+  font-family:inherit; text-align:left; background:var(--card); border:1px solid var(--line); }
+.theme-swatch .sw-top { position:relative; flex:1 1 auto; display:flex; align-items:flex-end; }
+.theme-swatch .sw-name { position:absolute; left:8px; top:7px; right:8px; color:#fff;
+  font-size:10.5px; font-weight:800; letter-spacing:.2px; text-shadow:0 1px 2px rgba(0,0,0,.35); z-index:1; }
+.theme-swatch .sw-big { position:absolute; right:8px; bottom:6px; width:22px; height:22px;
+  border-radius:7px; border:2px solid rgba(255,255,255,.85); box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.theme-swatch .sw-chips { flex:none; height:16px; display:flex; gap:3px; padding:4px 5px 5px; }
+.theme-swatch .sw-chips i { flex:1 1 0; border-radius:4px; min-width:0; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
+.theme-swatch.sel { border-color:var(--accent-btn); }
+/* V231-FIX (B22 — "in appearances the tick mark is not in the box when
+   I'm selecting"): the tick was a bare '✓' glyph pinned 3px from the
+   top edge with line-height:normal — its em-box overflowed the card's
+   top border and clipped (overflow:hidden), reading as a mark floating
+   outside the box. It is now a fixed 20px circular badge, centered by
+   line-height, clear of every edge and of both text blocks. */
+.theme-swatch.sel::after { content:'✓'; position:absolute; right:7px; top:7px; width:20px; height:20px;
+  line-height:20px; text-align:center; border-radius:50%; background:var(--accent-btn); color:#fff;
+  font-size:12px; font-weight:900; box-shadow:0 1px 4px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25); z-index:3; }
+
+/* ---------- qibla ---------- */
+#compass-wrap { display:flex; justify-content:center; margin:4px 0; position:relative; }
+/* v3.3.3: the dial is now an SVG (canvas retired) — vector-crisp at every
+   density, and rotation is one transform on a <g>, which every WebView
+   composites reliably. The rose rotates; the needle, sun and Kaaba are
+   locked to true bearings on the rose; the chevron + hub stay fixed. */
+#qibla-svg { width:min(84vw, 340px); height:min(84vw, 340px); display:block;
+  filter:drop-shadow(0 6px 18px rgba(20,40,30,.18)); }
+#qibla-status { text-align:center; margin-top:6px; }
+.qs-big { font-size:17px; font-weight:800; }
+.qs-sub { font-size:12.5px; color:var(--muted); margin-top:3px; }
+/* v3.3.1: live compass health line (calibration / interference / tilt) */
+.qs-cal { font-size:11.5px; margin-top:5px; min-height:16px; font-weight:600; color:var(--muted); }
+.qs-cal.warn { color:#b26a00; }
+.qs-cal.bad { color:#c0392b; }
+#bearing-info { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+.bi { background:var(--card2); border-radius:12px; padding:10px; text-align:center; }
+.bi b { display:block; font-size:17px; color:var(--accent2); }
+.bi span { font-size:10.5px; color:var(--muted); }
+
+/* ---------- quran ---------- */
+/* v3.3.2 — the honest fix for "you ruined everything". v3.3.1's real bug:
+   the old icon-button rule `.quran-toolbar button { width:44px; ... }`
+   ALSO matched the new custom dropdown buttons, collapsing all four into
+   tiny green squares. Two changes here:
+   1. the icon-button rule now excludes .cs-btn, and .cs-btn gets an
+      explicit full-width rule inside the toolbar (higher specificity);
+   2. the toolbar is a SINGLE-COLUMN stack of full-width dropdowns — every
+      label fully readable, generous tap targets, and it can never slide
+      left-right. */
+.quran-toolbar { display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:8px; }
+.quran-toolbar > * { min-width:0; width:100%; }
+.quran-toolbar button:not(.cs-btn) { border:none; border-radius:10px; background:var(--accent-btn); color:#fff;
+  width:44px; min-height:44px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex:none; }
+.quran-toolbar button:not(.cs-btn) svg { width:18px; height:18px; }
+.quran-toolbar .cs-btn { width:100%; }
+.quran-toolbar select { border:1px solid var(--glass-line); border-radius:12px; padding:11px 12px; font-family:inherit;
+  font-size:13px; font-weight:600; background:var(--glass); color:var(--text);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 1px 4px rgba(20,40,30,.06);
+  appearance:none; -webkit-appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%235a6f63' stroke-width='1.6' fill='none' stroke-linecap='round'/></svg>");
+  background-repeat:no-repeat; background-position:right 12px center; padding-right:30px; }
+/* v3.2.2: the single, prominent play button */
+.q-bigplay {
+  width:100%; border:none; border-radius:14px; padding:14px; margin-top:4px; cursor:pointer;
+  font-family:inherit; font-size:15px; color:#fff; display:flex; align-items:center; justify-content:center; gap:9px;
+  background:linear-gradient(135deg, var(--accent2), var(--accent-btn));
+  box-shadow:0 4px 14px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.q-bigplay:active { transform:scale(.985); }
+.q-bigplay svg { width:20px; height:20px; fill:#fff; }
+
+/* ---------- v3.3.3: persistent Quran mini player ---------- */
+#q-mini { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--nav-lift, 0px)) + var(--nav-h) + 12px);
+  /* V231-FIX (B21 — "the mini player is overlapping with the bottom nav
+     bar"): the nav floats at (10px + safe-area-inset-bottom + nav-h) —
+     the V230 B8 'fix' added a 12px lane but FORGOT the gesture-nav
+     inset, so on every phone with gesture navigation (inset 20-48px) the
+     pill sat ON the nav exactly as reported. The inset now counts on
+     BOTH sides of the equation. */
+  width:min(92vw, 430px); z-index:35; display:none; }
+#q-mini.show { display:block; }
+#q-mini .qm-body { display:flex; align-items:center; gap:10px; background:var(--card);
+  border:1px solid var(--glass-line); border-radius:16px; padding:9px 10px;
+  box-shadow:0 10px 28px rgba(20,40,30,.24); }
+.qm-ic { width:34px; height:34px; border-radius:10px; background:var(--accent-soft); color:var(--accent);
+  display:flex; align-items:center; justify-content:center; flex:none; }
+.qm-ic svg { width:17px; height:17px; }
+.qm-info { flex:1; min-width:0; cursor:pointer; }
+.qm-info b { display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.qm-info span { display:block; font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.qm-toggle { border:none; background:var(--accent-btn); color:#fff; width:38px; height:38px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; }
+.qm-toggle svg { width:16px; height:16px; fill:#fff; }
+/* v3.3.10: the pill's close (X) button — stops audio, hides the pill */
+.qm-close { border:none; background:transparent; color:var(--muted); width:30px; height:30px; border-radius:9px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; }
+.qm-close:active { background:var(--glass); color:var(--text); }
+.qm-close svg { width:13px; height:13px; }
+.q-bigplay b { font-weight:800; }
+/* (the old unscoped `.quran-toolbar button` rule lived here — it was the
+   v3.3.1 bug that crushed the dropdown buttons into 44px green squares;
+   it is now only the :not(.cs-btn) variant above) */
+.q-head { text-align:center; padding:14px 8px 4px; }
+.q-head .qn { font-size:12px; color:var(--muted); letter-spacing:1.4px; text-transform:uppercase; }
+.q-head .qname { font-size:20px; font-weight:800; margin:3px 0; }
+.q-head .qmean { font-size:12.5px; color:var(--muted); }
+#quran-body { padding-bottom:20px; }
+/* mushaf: flowing joined Arabic — v3.2.3: true Uthmani presentation with
+   ayah signs ۝ + Arabic numerals inline, classic mushaf sizing */
+.mushaf { font-family:var(--quran-font); direction:rtl; text-align:justify;
+  font-size:calc(24px * var(--q-scale, 1)); line-height:var(--quran-font-lh, 2.1); padding:16px 12px; background:var(--card); border-radius:var(--radius); margin-top:10px; }
+.mushaf .aya-mark { color:var(--accent2); font-family:'Amiri',serif; font-size:.6em; }
+/* v3.3.0: the basmalah as its own centered mushaf line (split from ayah 1) */
+.q-bism, .a-bism { font-family:var(--quran-font); direction:rtl; text-align:center;
+  font-size:22px; line-height:2.2; padding:12px 8px 4px; color:var(--accent2); }
+.q-bism { background:var(--card); border-radius:var(--radius); margin-top:10px; font-size:24px; }
+/* per-ayah (bilingual) view */
+.ayah { background:var(--card); border-radius:14px; padding:14px; margin-bottom:10px; }
+.ayah .a-num { font-size:10px; color:var(--muted); letter-spacing:1px; }
+.ayah .a-ar { font-family:var(--quran-font); font-size:calc(21px * var(--q-scale, 1)); line-height:2.1; text-align:right; direction:rtl; margin:8px 0; }
+.ayah .a-en { font-size:13px; color:var(--text); line-height:1.6; }
+.ayah .a-tr { font-size:12.5px; color:var(--muted); font-style:italic; line-height:1.6; }
+/* v3.3.0: Urdu (Jalandhry) translation — Naskh rendering, RTL, slightly larger */
+.ayah.urdu .a-en { font-family:'Amiri',serif; font-size:16px; line-height:2; text-align:right; }
+.ayah.playing { box-shadow: inset 0 0 0 2px var(--accent); }
+.ayah .a-actions { display:flex; gap:8px; margin-top:10px; }
+.ayah .a-actions button { border:1px solid var(--line); background:var(--card2); color:var(--accent); font-size:12px; font-weight:700; font-family:inherit; cursor:pointer; padding:10px 12px; border-radius:10px; display:inline-flex; align-items:center; gap:5px; }
+.ayah .a-actions button svg { width:13px; height:13px; }
+
+/* ---------- mosques ---------- */
+.mosque-item { display:flex; align-items:center; gap:12px; padding:13px 10px; border-bottom:1px solid var(--line); cursor:pointer; }
+.mosque-item:last-child { border-bottom:none; }
+.mosque-item:active { background:var(--accent-soft); }
+.mosque-item .m-ic { width:38px; height:38px; border-radius:12px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; flex:none; }
+.mosque-item .m-ic svg { width:19px; height:19px; }
+.mosque-item .m-info { flex:1; min-width:0; }
+.mosque-item .m-name { font-weight:700; font-size:13.5px; }
+.mosque-item .m-sub { font-size:11.5px; color:var(--muted); margin-top:1px; }
+.mosque-item .m-dist { font-size:11px; font-weight:800; color:var(--accent2); font-variant-numeric: tabular-nums; }
+/* v3.2: the mosque's own site line + our next-prayer line */
+.m-site { font-size:11px; color:var(--accent); font-weight:700; margin-top:3px; cursor:pointer;
+  display:flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; }
+.m-site svg { width:11px; height:11px; flex:none; }
+.m-next { font-size:11px; color:var(--muted); margin-top:2px; }
+/* v2.3: the mosque's OWN jamat times (read from its website) stand out —
+   a real timetable, not our estimate. */
+.m-next.m-real { color:var(--accent); font-weight:800; }
+.m-next.m-loading { font-style:italic; }
+.m-next.m-est { opacity:.85; }
+
+/* ============ v2.25: FULL QURAN — the true full-bleed mushaf ============
+   (user: "i want quran FULL PAGE not in a box — no borders and no box,
+   like a proper quran with pages; keep resume/bookmark above; learn how
+   to read also above; after that the remaining page is FULL for quran;
+   it is overlapping — fix that; the page-turn transition is very bad")
+   · NO .card, NO border, NO radius, NO box: the page IS the screen.
+   · The strip floats at top; the stage reserves its exact height so the
+     two can NEVER overlap (the v2.23 overlap bug, fixed by construction).
+   · The page turn is a DRAG-FOLLOW 3D flip (rotateY from the spine with a
+     sweeping fold shadow) — the finger drags the sheet, releasing either
+     completes or cancels the turn, exactly like paper. */
+/* v2.26 FIX (the "it's everywhere" bug): an ID selector (#page-fullquran
+   { display:flex }) OUT-RANKS the generic `.page { display:none }`, so the
+   reader page stayed rendered below every other page — a 100dvh void under
+   Home/Settings and the strip visible to the probe. Every reader-page rule
+   is now scoped to :not(.active) = hidden, and .active = the flex column.
+   The page exists on screen ONLY while it is the active page. */
+#page-fullquran:not(.active) { display:none !important; }
+/* v2.27 FIX (user report: "the settings above are hidden behind the nav
+   bar and below the verses are hidden under the bottom nav"): v2.25 made
+   the reader 100dvh tall INSIDE the scroller — the floating header sits
+   on its top and the floating nav over its bottom, so the strip and the
+   last lines of the page were permanently covered. The reader page now
+   sizes itself to the SPACE BETWEEN the two bars exactly like every
+   other page's padding does: top = header band (8px float + header +
+   8px), bottom = nav band (10px float + nav + 8px breathing room).
+   The mushaf stage then fits fully on screen with nothing hidden. */
+#page-fullquran.active { padding:0 !important; display:flex; flex-direction:column;
+  position:relative; overflow:hidden; background:var(--bg);
+  height:calc(100dvh - var(--nav-h) - 20px - max(env(safe-area-inset-top, 0px), var(--top-fb, 0px)) - max(env(safe-area-inset-bottom, 0px), var(--nav-lift, 0px))); }
+/* v2.26 (user report: "the reader strip is EVERYWHERE — settings, home,
+   everywhere"): .fq-strip was position:FIXED — fixed elements ignore the
+   .page display:none toggle and float over EVERY page. The strip is now
+   ABSOLUTE inside the reader page (which is its own 100dvh flex column),
+   so it exists ONLY while the Full Quran page is active. */
+.fq-strip { position:absolute; top:calc(70px + max(env(safe-area-inset-top, 0px), var(--top-fb, 0px))); left:12px; right:12px;
+  /* V241-D5 (#5): a touch more air — the strip was tight and clustered. */
+  z-index:40; display:flex; align-items:center; gap:10px; padding:10px 12px;
+  border-radius:18px; background:var(--glass); border:1px solid var(--glass-line);
+  box-shadow:0 8px 26px rgba(10,30,22,.25), inset 0 1px 0 rgba(255,255,255,.5);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.fq-strip-title { flex:1; min-width:0; line-height:1.15; }
+.fq-strip-title b { display:block; font-size:14px; color:var(--text); white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; }
+.fq-strip-title small { display:block; font-size:10px; font-weight:700; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fq-chip { flex:none; height:36px; min-width:36px; padding:0 9px; border-radius:11px;
+  border:1px solid var(--line); background:var(--card2); color:var(--text);
+  display:flex; align-items:center; justify-content:center; gap:4px; cursor:pointer;
+  font-family:inherit; font-size:11px; font-weight:800; }
+.fq-chip svg { width:16px; height:16px; }
+.fq-chip:active { background:var(--accent-soft); }
+.fq-chip-lbl { font-size:10.5px; }
+#fq-bookmark.on { background:var(--accent-btn); color:#fff; border-color:var(--accent-btn); }
+#fq-bookmark svg { width:16px; height:16px; }
+/* very small phones: the labels fold away, icons stay */
+@media (max-width:379px) { .fq-chip-lbl { display:none; } .fq-chip-learn,.fq-chip-resume { min-width:36px; padding:0; } }
+/* the STAGE: everything left of the screen. Its top padding is set from
+   the strip's real height by JS on every open/resize — the only way to
+   guarantee zero overlap on every phone, every font scale, every theme. */
+/* V237-FB: the side turn arrows are image-mode only (the text flow
+   scrolls continuously — nothing to flip). */
+.fq-stage.no-arrows .fq-arrow { display:none; }
+.fq-stage { position:absolute; left:0; right:0; bottom:0; perspective:1600px; -webkit-perspective:1600px; }
+/* v2.27: the stage is ABSOLUTE inside the reader page (top inset set by
+   fqLayout from the strip's real bottom edge — see fullquran.js), so the
+   mushaf sheet always occupies exactly the band between the strip and the
+   page bottom. Relative + top:... SHIFTED the flexed stage 128px down and
+   pushed its bottom under the nav (the "verses hidden" half of the bug). */
+/* V236-F2 ("make it continuous"): the TEXT reader is one long scroll —
+   page chunks append as you read down and prepend as you scroll up, so
+   the mushaf never ends mid-sentence. The printed IMAGE mode keeps its
+   page-turn sheets. */
+.fq-flow { position:absolute; inset:0; overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+.fq-chunk { padding-bottom:2px; }
+.fq-pmark { display:flex; align-items:center; gap:12px; padding:6px 16px 14px; }
+.fq-pmark::before, .fq-pmark::after { content:''; flex:1; height:1px; background:#e3d9c0; }
+.fq-pmark span { font-size:10.5px; font-weight:800; letter-spacing:.14em; color:#8a7a5c; }
+.fq-pages { position:absolute; inset:0; overflow:hidden;
+  /* V230-FIX (B10 — "the fold has to look like a real page folding, with a
+     clear 3D view"): the stage is now a 3D projection plane. Without
+     perspective, rotateY renders as a flat horizontal squash — the sheet
+     narrowed but never came TOWARD the viewer, which is exactly why the
+     turn did not read as a fold. 1600px keeps the page's proportions
+     believable while the edges visibly lift. */
+  perspective:1600px; -webkit-perspective:1600px;
+  perspective-origin:50% 38%; -webkit-perspective-origin:50% 38%;
+  background:var(--fq-paper, #fffdf6); }
+/* the SHEET: one mushaf page. Full-bleed, no border, no radius, no box. */
+.fq-sheet { position:absolute; inset:0; overflow-y:auto; overflow-x:hidden;
+  padding:14px 16px 26px; -webkit-overflow-scrolling:touch; background:var(--fq-paper, #fffdf6);
+  transform-style:preserve-3d; -webkit-transform-style:preserve-3d; }
+.fq-sheet.dragging { overflow:hidden; }
+/* a11y: a keyboard-focus ring on the scrollable page (visible only when
+   the user tabs to it — never on touch/click) */
+.fq-sheet:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.fq-sheet:focus { outline:none; }
+/* V232-FIX (B29 — "when swiped right to left the page should turn to left
+   and show next page; when swipe left to right the page should retrieve
+   from left and go to previous page"): BOTH turns now pivot at the LEFT
+   edge. Forward (rotateY 0 → −180): the sheet's free right edge lifts
+   toward you and sweeps LEFT out of the stage, revealing the next page.
+   Back (−180 → 0): the PREVIOUS page itself slides back in from the
+   left, folding home over the current one. The old right-spine pivot
+   read as the page "falling backward to the right" — the weird feel. */
+.fq-sheet.turning { position:absolute; inset:0; z-index:20; pointer-events:none;
+  transform-origin:left center; -webkit-transform-origin:left center;
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  box-shadow:16px 0 44px rgba(0,0,0,.35); will-change:transform; }
+.fq-sheet.turning.back { transform-origin:left center; -webkit-transform-origin:left center;
+  box-shadow:-16px 0 44px rgba(0,0,0,.35); }
+/* V230-FIX (B10): the PAPER BACK of the folding sheet. The old turn had
+   backface-visibility:hidden and nothing behind it — past 90° the page
+   simply vanished into the next page. A real book fold shows the
+   sheet's back: warm paper, brighter along the fold crest, with a soft
+   inner shadow. The ::after is itself rotated 180° with its back face
+   hidden, so below 90° it is invisible and beyond 90° it takes over —
+   the classic two-face flip. */
+.fq-sheet.turning::after { content:''; position:absolute; inset:0; z-index:6; pointer-events:none;
+  transform:rotateY(180deg); -webkit-transform:rotateY(180deg);
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  background:linear-gradient(to right, #fbf6e4 0%, #f4ecd2 14%, #ede1bd 55%, #e3d5a9 100%);
+  box-shadow:inset 26px 0 40px rgba(120,88,26,.20), inset 4px 0 10px rgba(255,255,255,.55); }
+.fq-sheet.turning.back::after {
+  background:linear-gradient(to left, #fbf6e4 0%, #f4ecd2 14%, #ede1bd 55%, #e3d5a9 100%);
+  box-shadow:inset -26px 0 40px rgba(120,88,26,.20), inset -4px 0 10px rgba(255,255,255,.55); }
+/* the fold CREST highlight: a moving sheen on the lifting edge (the
+   "paper-edge light" of a real turn), strongest as the page passes
+   vertical — driven by the same opacity math as the fold shade. */
+.fq-sheet.turning::before { content:''; position:absolute; top:0; bottom:0; right:0; width:56px; z-index:7;
+  pointer-events:none; background:linear-gradient(to left, rgba(255,253,244,.85), rgba(255,253,244,0));
+  mix-blend-mode:screen; opacity:var(--fq-crest, 0); }
+.fq-sheet.turning.back::before { right:auto; left:0;
+  background:linear-gradient(to right, rgba(255,253,244,.85), rgba(255,253,244,0)); }
+/* v2.28 (user request: a real interactive page-flip feel): the lifted
+   sheet carries a PAPER EDGE — a soft light sheen along the turning
+   edge (the spine side highlights as the sheet lifts, like real paper
+   catching the light) so the 3D turn reads as a physical page. */
+.fq-sheet.turning::after { content:''; position:absolute; top:0; bottom:0; right:0; width:9%;
+  background:linear-gradient(to left, rgba(255,255,255,.42), rgba(255,255,255,0) 75%); pointer-events:none; }
+.fq-sheet.turning.back::after { right:auto; left:0;
+  background:linear-gradient(to right, rgba(255,255,255,.42), rgba(255,255,255,0) 75%); }
+/* the fold shadow cast onto the page beneath, swept by JS with the drag */
+.fq-foldshade { position:absolute; top:0; bottom:0; z-index:25; pointer-events:none;
+  background:linear-gradient(to left, rgba(0,0,0,.30), transparent); }
+.fq-foldshade.back { background:linear-gradient(to right, rgba(0,0,0,.30), transparent); }
+/* floating arrows over the sheet edges + the page pill at the bottom */
+.fq-arrow { position:absolute; top:50%; transform:translateY(-50%); z-index:30;
+  width:30px; height:46px; border:none; border-radius:999px; cursor:pointer;
+  background:rgba(255,255,255,.55); color:#111; backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+  box-shadow:0 2px 8px rgba(0,0,0,.22); display:flex; align-items:center; justify-content:center; }
+.fq-arrow svg { width:17px; height:17px; }
+.fq-arrow-prev { left:4px; }
+.fq-arrow-next { right:4px; }
+.fq-arrow:disabled { opacity:.3; }
+.fq-pnum { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); z-index:30;
+  font-size:11.5px; font-weight:800; color:#5b5346; background:rgba(255,255,255,.6);
+  border-radius:999px; padding:6px 14px; backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+  font-variant-numeric:tabular-nums; border:none; cursor:pointer; }
+body.dark .fq-pnum, body.amoled .fq-pnum { color:#efe9dc; background:rgba(20,20,20,.55); }
+/* the mushaf text — continuous flow, real page content, no break-in-the-
+   middle-of-a-flow: pages break exactly at the 604 mushaf boundaries */
+.fq-inner { max-width:760px; margin:0 auto; }
+.fq-surah-head { text-align:center; margin:4px 0 12px; }
+.fq-surah-no { width:34px; height:34px; margin:0 auto 6px; border-radius:50%;
+  border:1.5px solid var(--gold); color:var(--gold); font-weight:800; font-size:13px;
+  display:flex; align-items:center; justify-content:center; }
+.fq-surah-name { font-size:17px; font-weight:800; color:var(--text); }
+.fq-surah-mean { font-size:11.5px; color:var(--muted); }
+.fq-bism { text-align:center; font-family:var(--quran-font); font-size:24px;
+  line-height:2; color:var(--text); margin:2px 0 10px; direction:rtl; }
+.fq-body { text-align:justify; }
+/* V232 (B25): the IMAGE mushaf page — the printed Madani page itself,
+   fitted to the width of the screen (1024×1656 source, crisp on every
+   density). The sheet keeps its paper background so the image blends
+   with the book; the loading placeholder sits centered on the paper. */
+.fq-img-sheet { overflow-y:auto; overflow-x:auto; }   /* V234 (B39): wide pages (A+ past 100%) scroll sideways */
+.fq-img-wrap { max-width:760px; margin:0 auto; padding:6px 0 30px; }
+/* V234-FIX (B39 — "at least images, can't you enlarge when A+ and A−"):
+   the reader's own A+ / A− scales the PAGE IMAGE too — the wrap widens
+   past its column and the sheet scrolls sideways. A CONTROLLED size
+   control, not finger zoom (which stays dead app-wide). */
+.fq-img { display:block; width:100%; height:auto; border-radius:6px;
+  box-shadow:0 2px 10px rgba(60,40,10,.18); background:#fffdf6; }
+.fq-img-load { display:flex; flex-direction:column; align-items:center; gap:6px;
+  padding:56px 20px; color:#6f6450; font-size:13px; text-align:center; line-height:1.6; }
+.fq-img-load svg { width:34px; height:34px; color:var(--gold); }
+.fq-img-load b { color:#4b4335; font-size:14px; }
+.fq-img-load.fq-img-err span { max-width:340px; }
+/* V235-FIX (B42): the reader's text mode — the LISTENING page's exact
+   recipe ("how we are using in listen see how the txt is clear"):
+   a 24px AmiriQuran card, justified flow, line-height var, verse marks
+   in the theme accent — never a smaller bare flow on the raw page. */
+.fq-mushaf { font-family:var(--quran-font); direction:rtl; text-align:justify;
+  font-size:calc(24px * var(--fq-scale, 1)); line-height:var(--quran-font-lh, 2.1);
+  padding:16px 12px; border-radius:var(--radius); margin-top:10px; }
+  /* V236-F1 (the REAL blackout): this card accidentally followed the
+     THEME (var(--card)) while the ink rules stay CONSTANT dark-on-cream —
+     dark/AMOLED modes got a dark card under dark ink = unreadable. The
+     mushaf is CONSTANT paper in every mode, exactly like the sheet (the
+     user's own standing rule: "the quran itself should be like a normal
+     quran — a book page — NOT according to the theme"). */
+.fq-mushaf, .fq-block, .fq-pmark { background:#fffdf6; }
+.fq-ayah { display:inline; font-family:var(--quran-font); font-size:calc(24px * var(--fq-scale, 1));
+  line-height:var(--quran-font-lh, 2.1); direction:rtl; }   /* ink: constant #17130c below */
+.fq-mushaf .fq-ayah { font-size:inherit; line-height:inherit; }
+/* translation view: one CARD per ayah, Arabic on top, meaning UNDER it
+   (the listening page's per-ayah recipe — the translation never splices
+   into the Arabic stream again) */
+.fq-block { border-radius:var(--radius); padding:14px; margin-bottom:10px;
+  border:1px solid #e8dfc8; }
+.fq-block .fq-ayah { display:block; text-align:right; margin:2px 0 8px; }
+.fq-ayah.fq-tj .tw { padding:0 .5px; border-radius:2px; }
+.fq-num { font-family:'Amiri',serif; font-size:.6em; color:var(--accent2); margin:0 2px; vertical-align:baseline; }
+  /* V231-FIX (B16): .6em — the same proportion as the listening page's
+     .aya-mark, so both Quran surfaces mark ayahs identically. V235: the
+     mark color follows the THEME accent like the listening page's. */
+.fq-tr { display:block; font-size:13.5px; line-height:1.7; margin:2px 0 0; direction:ltr; }   /* constant #5f5a4d below */
+[dir="rtl"] .fq-tr, .fq-tr:lang(ur) { text-align:right; }
+/* the settings sheet rows (unchanged behaviour, restyled names) */
+.fq-set-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 2px;
+  border-bottom:1px solid var(--line); }
+.fq-set-row:last-of-type { border-bottom:none; }
+.fq-set-row > label:first-child { flex:1 1 100%; font-size:13px; font-weight:800; color:var(--text); }
+.fq-set-row select { flex:1; min-width:0; border:1px solid var(--line); background:var(--card2);
+  color:var(--text); border-radius:10px; padding:10px; font-family:inherit; font-size:13px; }
+.fq-juzu-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px; margin-top:10px; }
+.fq-jz { border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:12px;
+  padding:9px 6px; font-size:12px; font-weight:800; cursor:pointer; text-align:center; font-family:inherit; }
+.fq-jz small { display:block; font-size:9.5px; font-weight:600; color:var(--muted); margin-top:1px; }
+.fq-jz .fq-hz { display:flex; gap:4px; justify-content:center; margin-top:5px; }
+.fq-jz .fq-hz i { width:18px; height:18px; border-radius:6px; background:var(--accent-soft);
+  color:var(--accent); font-size:10px; font-weight:800; font-style:normal; display:flex; align-items:center; justify-content:center; }
+.fq-pagerow { display:flex; gap:8px; margin-top:10px; }
+.fq-pagerow input { flex:1; border:1px solid var(--line); background:var(--card2); color:var(--text);
+  border-radius:10px; padding:11px; font-family:inherit; font-size:14px; }
+.fq-pagethumbs { display:grid; grid-template-columns:repeat(auto-fill, minmax(52px, 1fr)); gap:6px; margin-top:10px; }
+.fq-pthumb { border:1px solid var(--line); background:var(--card); color:var(--text);
+  border-radius:9px; padding:8px 0; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; }
+/* the PAPER (user: "the quran itself should be like a normal quran — a
+   book page, creamish white or white — NOT according to the theme; only
+   the things AROUND it follow the UI theme"): the mushaf sheet keeps
+   CONSTANT paper + ink in every theme, light/dark/AMOLED — a real book
+   page is not dark-mode. The strip/chips/pill above still follow the
+   theme. Tajweed colors are mid-saturation and stay readable on cream. */
+.fq-pages, .fq-sheet { --fq-paper:#fffdf6; }
+.fq-pages, .fq-sheet { background:#fffdf6; }
+.fq-ayah, .fq-bism { color:#17130c; }
+.fq-surah-name { color:#2b2416; }
+.fq-surah-mean { color:#6f6450; }
+.fq-num { color:#6e5316; }
+.fq-tr { color:#5f5a4d; }
+body.dark .fq-pnum, body.amoled .fq-pnum { color:#5b5346; background:rgba(255,255,255,.6); }
+@media (prefers-reduced-motion: reduce) { .fq-sheet { transition:none !important; } }
+
+/* ---------- v2.21: HOME TILES (Tasbih + Make a Dua) above Upcoming Events ---------- */
+.home-tiles { display:grid; grid-template-columns:1fr; gap:10px; margin:12px 0; }
+.home-tile { display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  border:1px solid var(--line); border-radius:var(--radius); padding:14px; cursor:pointer;
+  background:var(--card); box-shadow:0 2px 10px rgba(20,40,30,.06); font-family:inherit; }
+.home-tile:active { background:var(--card2); }
+.home-tile .ht-ic { flex:none; width:44px; height:44px; border-radius:13px; background:var(--accent-soft);
+  color:var(--accent); display:flex; align-items:center; justify-content:center; }
+.home-tile .ht-ic svg { width:23px; height:23px; }
+.home-tile .ht-txt { flex:1; min-width:0; color:var(--text); }
+.home-tile .ht-txt b { display:block; font-size:15px; }
+.home-tile .ht-txt small { display:block; margin-top:2px; font-size:11.5px; color:var(--muted); line-height:1.45; }
+.home-tile .ht-go { flex:none; color:var(--muted); transform:rotate(180deg); }
+.home-tile .ht-go svg { width:16px; height:16px; }
+
+/* ---------- v2.21: TASBIH page — the uploaded DESIGN (bead ring, gold
+     count bead, progress ring) drawn with the APP'S OWN THEME variables.
+     v2.20 hard-coded a dark emerald canvas + gold text that ignored the
+     chosen theme/mode (the user's report) — every color now follows
+     --card/--text/--accent/--gold like every other page. ---------- */
+#page-tasbih { background:var(--bg); }
+.tas-ring-wrap { position:relative; width:min(86vw, 340px); height:min(86vw, 340px); margin:6px auto 14px; }
+.tas-beads { position:absolute; inset:0; border-radius:50%;
+  background:var(--card); border:1px solid var(--line);
+  box-shadow:0 10px 26px rgba(20,40,30,.14), inset 0 2px 10px var(--accent-soft); }
+.tas-bead { position:absolute; left:50%; top:50%; width:9%; height:9%; border-radius:50%;
+  background:var(--card2);
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,.18), 0 2px 5px rgba(20,40,30,.15); }
+.tas-bead.lit { background:radial-gradient(circle at 35% 30%, var(--gold), var(--accent2));
+  box-shadow: 0 0 0 2px var(--accent-soft), 0 0 14px var(--accent-soft); }
+.tas-bead.next { background:var(--accent-soft); }
+.tas-progress { position:absolute; inset:4%; transform:rotate(-90deg); pointer-events:none; }
+.tas-progress .tp-bg { fill:none; stroke:var(--line); stroke-width:3; }
+.tas-progress .tp-fg { fill:none; stroke:var(--accent); stroke-width:3; stroke-linecap:round; transition:stroke-dashoffset .35s ease; }
+
+.tas-tap:active { transform:scale(.97); }
+.tas-tap-label { font-size:10.5px; font-weight:800; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+.tas-tap-count { font-size:clamp(3rem, 15vw, 5rem); font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+.tas-tap-sub { font-size:11.5px; font-weight:700; margin-top:2px; color:var(--muted); }
+.tas-dhikr-card { background:var(--card); border-radius:var(--radius); padding:16px; text-align:center;
+  border:1px solid var(--line); box-shadow:0 4px 16px rgba(20,40,30,.08); }
+.tas-dhikr-ar { font-family:var(--quran-font); font-size:26px; line-height:2; direction:rtl; color:var(--text); }
+/* v2.23: the dua LOGO in the duas hero (from the user's uploaded image) */
+.dua-logo { width:56px; height:56px; margin:0 auto 8px; color:var(--accent);
+  background:var(--accent-soft); border-radius:18px; display:flex; align-items:center; justify-content:center; }
+.dua-logo svg { width:40px; height:40px; }
+/* v2.23 (user request: "tap to count — give some button kind of color
+   rather than just black circle"): the counter disc is now a themed,
+   gradient BUTTON — accent fill, gold ring, pressed depth. */
+.tas-tap { position:absolute; inset:21%; border-radius:50%; cursor:pointer;
+  border:2px solid var(--gold); color:#fff; font-family:inherit;
+  background:linear-gradient(145deg, var(--accent), var(--accent2, var(--accent)));
+  box-shadow:0 12px 28px var(--accent-soft), inset 0 2px 0 rgba(255,255,255,.28);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition:transform .12s ease, box-shadow .12s ease; }
+.tas-tap:active { transform:scale(.96); box-shadow:0 6px 16px var(--accent-soft), inset 0 2px 0 rgba(255,255,255,.2); }
+.tas-tap-label { color:rgba(255,255,255,.92); }
+.tas-tap-sub { color:rgba(255,255,255,.95); }
+body.dark .tas-tap, body.amoled .tas-tap { background:linear-gradient(145deg, var(--accent), var(--accent2, var(--accent))); border-color:var(--gold); }
+/* the GOAL row: an explicit Set button + done state */
+.tas-goal-row { align-items:center; }
+.tas-goal-set { border:1px solid var(--accent); background:var(--accent-soft); color:var(--accent);
+  border-radius:10px; padding:6px 12px; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; }
+.tas-goal-done { color:#fff; background:linear-gradient(135deg, var(--accent), var(--accent2, var(--accent))); }
+.tas-goal-bar { background:var(--card2); border:1px solid var(--line); border-radius:999px; height:10px; overflow:hidden; }
+.tas-goal-bar i { display:block; height:100%; background:linear-gradient(90deg, var(--accent), var(--gold)); border-radius:999px; transition:width .4s ease; }
+.tas-goal-done-label { font-size:11px; font-weight:800; color:var(--accent); margin-top:4px; }
+.tas-dhikr-name { font-size:15px; font-weight:800; margin-top:4px; color:var(--accent); }
+.tas-dhikr-tr { font-size:13px; line-height:1.6; color:var(--text); margin-top:4px; font-weight:600; }
+.tas-row-tr { font-size:12px; line-height:1.55; color:var(--text); margin-top:2px; font-weight:600; }
+.tas-dhikr-mean { font-size:13.5px; margin-top:8px; color:var(--text); }
+.tas-dhikr-virtue { font-size:12px; margin-top:6px; color:var(--muted); }
+.tas-dhikr-ref { font-size:11px; margin-top:4px; color:var(--muted); }
+.tas-listen { margin:10px auto 0; border:none; border-radius:12px; padding:9px 18px; cursor:pointer;
+  background:var(--accent-btn); color:#fff; font-family:inherit; font-size:12.5px; font-weight:800;
+  display:inline-flex; align-items:center; gap:6px; }
+.tas-listen.playing { background:var(--danger); }
+.tas-listen svg { width:14px; height:14px; fill:#fff; }
+.tas-ctl { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px; }
+.tas-chipbtn { border:1px solid var(--line); background:var(--card); color:var(--text);
+  border-radius:999px; padding:10px 15px; font-size:12px; font-weight:700; font-family:inherit; cursor:pointer; }
+.tas-chipbtn:active { background:var(--card2); }
+.tas-stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:14px; }
+.tas-stat { background:var(--card); border:1px solid var(--line);
+  border-radius:14px; padding:10px 4px; text-align:center; }
+.tas-stat b { display:block; font-size:16px; color:var(--accent); font-variant-numeric:tabular-nums; }
+.tas-stat span { font-size:9.5px; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); }
+.tas-goal { margin-top:12px; background:var(--card); border:1px solid var(--line);
+  border-radius:14px; padding:12px; }
+.tas-goal-row { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text); }
+.tas-goal-row b { color:var(--accent); font-variant-numeric:tabular-nums; }
+.tas-goal input { width:100%; margin:8px 0 6px; accent-color:var(--accent); }
+/* v2.23: superseded by the themed .tas-goal-bar above */
+.tas-goal-bar i { display:block; height:100%; background:var(--accent-btn); border-radius:999px; }
+.tas-lib-head { display:flex; justify-content:space-between; align-items:baseline; margin:18px 2px 8px; }
+.tas-lib-head b { font-size:14px; color:var(--text); }
+.tas-lib-head span { font-size:11px; color:var(--muted); }
+.tas-searchbox { display:flex; align-items:center; gap:8px; border:1px solid var(--line);
+  background:var(--card); border-radius:14px; padding:11px 12px; }
+.tas-searchbox input { flex:1; border:none; outline:none; background:transparent; color:var(--text); font-family:inherit; font-size:13.5px; }
+.tas-searchbox input::placeholder { color:var(--muted); }
+.tas-searchbox .qsi svg { width:15px; height:15px; color:var(--muted); }
+.tas-cats { display:flex; gap:8px; overflow-x:auto; padding:10px 2px 2px; scrollbar-width:none; }
+.tas-cats::-webkit-scrollbar { display:none; }
+.tas-cat { flex:none; border-radius:999px; padding:8px 13px; font-size:11.5px; font-weight:700; cursor:pointer;
+  border:1px solid var(--line); background:var(--card); color:var(--text); font-family:inherit; }
+.tas-cat.on { border-color:var(--accent-btn); background:var(--accent-btn); color:#fff; }
+.tas-lib { margin-top:10px; display:grid; gap:10px; }
+.tas-row { display:flex; gap:10px; align-items:center; border-radius:16px; padding:13px; cursor:pointer;
+  background:var(--card); border:1px solid var(--line); transition:border-color .15s ease; }
+.tas-row.on { border-color:var(--accent-btn); box-shadow:0 0 0 1px var(--accent); }
+.tas-row-main { flex:1; min-width:0; }
+.tas-row-ar { font-family:var(--quran-font); font-size:19px; line-height:1.9; direction:rtl; text-align:right; color:var(--text); }
+.tas-row-name { font-size:13px; font-weight:700; margin-top:2px; color:var(--text); }
+.tas-row-name i { font-weight:400; color:var(--muted); }
+.tas-row-mean { font-size:12px; margin-top:2px; color:var(--text); }
+.tas-row-meta { font-size:10.5px; margin-top:2px; color:var(--muted); }
+.tas-mini-listen { border:none; border-radius:11px; width:40px; height:40px; cursor:pointer; flex:none;
+  background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; }
+.tas-mini-listen.playing { background:var(--danger); color:#fff; }
+.tas-mini-listen svg { width:16px; height:16px; fill:currentColor; }
+
+/* ---------- v2.20: DUAS page ---------- */
+.dua-hero { background:linear-gradient(135deg, var(--sky1), var(--sky2)); border-radius:var(--radius);
+  padding:18px; text-align:center; color:#fff; box-shadow:0 6px 20px rgba(10,40,30,.25); }
+.dua-hero-ar { font-family:var(--quran-font); font-size:22px; line-height:2; }
+.dua-hero-en { font-size:11.5px; opacity:.92; margin-top:6px; }
+.dua-searchbox { display:flex; align-items:center; gap:8px; border:1px solid var(--line);
+  background:var(--card); border-radius:14px; padding:11px 12px; margin:12px 0 4px; }
+.dua-searchbox input { flex:1; border:none; outline:none; background:transparent; color:var(--text); font-family:inherit; font-size:13.5px; }
+.dua-searchbox .qsi svg { width:15px; height:15px; color:var(--muted); }
+#page-duas .tas-cat { color:var(--text); background:var(--card2); border-color:var(--line); }
+.dua-sec-head { margin:18px 4px 10px; font-size:15px; font-weight:800; color:var(--text);
+  display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+/* v2.21: the honest per-group caption — replaces the removed "Leader"
+   line; full-width under the title so long notes wrap on phones */
+.dua-sec-head .dua-sec-note { display:block; width:100%; font-size:11px; font-weight:600;
+  color:var(--muted); letter-spacing:.2px; line-height:1.5; }
+.dua-sec-head.pbuh { padding:10px 12px; border-radius:14px; color:#fff;
+  background:linear-gradient(135deg, var(--sky1), var(--sky2)); box-shadow:0 4px 14px rgba(10,40,30,.22); }
+.dua-sec-head.pbuh .dua-sec-note { color:rgba(255,255,255,.85); }
+.dua-card { background:var(--card); border-radius:var(--radius); padding:15px; margin-bottom:10px;
+  border:1px solid var(--line); box-shadow:0 2px 10px rgba(20,40,30,.06); position:relative; }
+/* v2.27: the favourites star — every dua card carries one; the on-state
+   uses the gold, the off-state is a quiet outline star. */
+.dua-star { position:absolute; top:10px; right:10px; width:34px; height:34px; border:none;
+  border-radius:10px; background:transparent; color:var(--muted); font-size:20px; line-height:1;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; font-family:inherit; }
+.dua-star:active { background:var(--accent-soft); }
+.dua-star.on { color:var(--gold); }
+.dua-card .dua-who { font-size:11px; font-weight:800; letter-spacing:.6px; text-transform:uppercase;
+  color:var(--accent); margin-bottom:6px; }
+.dua-card .dua-ar { font-family:var(--quran-font); font-size:22px; line-height:2.1; text-align:right; direction:rtl; }
+.dua-card .dua-tr { font-size:12px; font-style:italic; color:var(--muted); margin-top:6px; }
+.dua-card .dua-mean { font-size:13.5px; line-height:1.65; margin-top:8px; color:var(--text); }
+.dua-card .dua-ref { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--muted);
+  margin-top:8px; font-weight:600; }
+.dua-card .dua-ref svg { width:12px; height:12px; color:var(--gold); }
+.dua-listen { margin-top:10px; border:none; border-radius:12px; padding:9px 18px; cursor:pointer;
+  background:var(--accent-btn); color:#fff; font-family:inherit; font-size:12.5px; font-weight:800;
+  display:inline-flex; align-items:center; gap:6px; }
+/* v2.28 (user report: "the learn voice popup is hot — I can't even read
+   it"): BIG teacher cards for the voice picker — 15px+ name, one clear
+   line of why, generous padding, the chosen teacher highlighted with
+   the theme accent, and a Preview button per card. Everything reads
+   comfortably at arm's length. */
+.lv-list { display:flex; flex-direction:column; gap:10px; }
+.lv-card { display:flex; align-items:stretch; gap:10px; border:1.5px solid var(--line);
+  border-radius:16px; padding:6px; background:var(--card2); transition:border-color .15s ease, background .15s ease; }
+.lv-card.sel { border-color:var(--accent-btn); background:var(--accent-soft); }
+.lv-main { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:12px;
+  border:none; background:transparent; text-align:left; padding:10px 8px; cursor:pointer; font-family:inherit; }
+.lv-check { flex:none; width:26px; height:26px; border-radius:999px; display:flex; align-items:center;
+  justify-content:center; font-size:15px; font-weight:900; color:#fff; background:var(--accent-btn); }
+.lv-card:not(.sel) .lv-check { background:var(--line); color:var(--muted); }
+.lv-txt { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.lv-name { font-size:15.5px; font-weight:800; color:var(--text); line-height:1.35; }
+.lv-why { font-size:12.5px; color:var(--muted); line-height:1.5; }
+.lv-card .dua-listen { margin:0; align-self:center; padding:10px 14px; }
+/* V231-FIX (B18): the NEXT-LEVEL footer button — big, gradient, at the
+   bottom of every completed level page; a quiet hint while steps
+   remain. Impossible to miss, impossible to misread. */
+.lv-next-btn { display:flex; flex-direction:column; gap:4px; width:100%; margin:18px 0 8px; padding:16px 20px;
+  border:none; border-radius:18px; background:linear-gradient(135deg, var(--accent2), var(--accent-btn)); color:#fff;
+  text-align:left; cursor:pointer; font-family:inherit; box-shadow:0 6px 20px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,.25); }
+.lv-next-btn:active { transform:scale(.985); }
+.lv-next-btn b { font-size:17px; line-height:1.3; }
+.lv-next-btn span { font-size:12.5px; line-height:1.5; opacity:.95; }
+.lv-next-btn .lv-next-go { font-weight:800; letter-spacing:.4px; text-transform:uppercase; font-size:11px; opacity:.9; margin-top:4px; }
+.lv-next-hint { text-align:center; color:var(--muted); font-size:12.5px; padding:16px 10px 6px; line-height:1.6; }
+.dua-listen.playing { background:#c0392b; }
+.dua-listen svg { width:14px; height:14px; fill:#fff; }
+
+/* ---------- v2.20: TAJWEED toggle + legend ---------- */
+.taj-toggle-row { display:flex; align-items:center; gap:12px; margin-top:12px; padding:12px;
+  border:1px solid var(--line); border-radius:14px; background:var(--card2); }
+.taj-switch { position:relative; width:46px; height:26px; flex:none; cursor:pointer; }
+.taj-switch input { opacity:0; width:0; height:0; }
+.taj-slider { position:absolute; inset:0; border-radius:999px; background:var(--line); transition:background .2s ease; }
+.taj-slider::before { content:''; position:absolute; width:20px; height:20px; border-radius:50%;
+  left:3px; top:3px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.25); transition:transform .2s ease; }
+.taj-switch input:checked + .taj-slider { background:var(--accent-btn); }
+.taj-switch input:checked + .taj-slider::before { transform:translateX(20px); }
+.tw-ghunnah { color:#0e7490; } .tw-qalqalah { color:#c2410c; } .tw-madd { color:#1d4ed8; }
+.tw-shamsi { color:#7c3aed; } .tw-ikhfa { color:#15803d; } .tw-hamzat { color:#b91c1c; }
+#taj-legend { margin-top:12px; padding:14px; border-radius:14px; background:var(--card); border:1px solid var(--line); }
+#taj-legend h3 { margin:0 0 8px; font-size:14px; }
+.taj-rule { display:flex; gap:10px; margin-top:10px; align-items:flex-start; }
+.taj-rule i { width:12px; height:12px; border-radius:4px; margin-top:4px; flex:none; }
+.taj-rule b { font-size:12.5px; }
+.taj-rule p { margin:2px 0 0; font-size:11.5px; color:var(--muted); line-height:1.55; }
+
+/* ---------- v2.20: LEARN page ---------- */
+.learn-lesson { margin-bottom:12px; }
+/* v2.28: the LEVEL TILES hub — a journey of levels, each tile opens its
+   own page (user: "make sections like tiles and each tile will have its
+   own page — 1st Basics, then level 2…"), plus the Full Quran tile that
+   sends the graduate into the mushaf reader. */
+.lv-tile-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px; }
+.lv-tile { display:flex; flex-direction:column; gap:8px; text-align:left; font-family:inherit;
+  border:1.5px solid var(--line); border-radius:16px; background:var(--card); padding:13px; cursor:pointer;
+  transition:border-color .15s ease, box-shadow .15s ease; min-height:150px; }
+.lv-tile:active { border-color:var(--accent-btn); }
+.lv-tile.active { border-color:var(--accent-btn); box-shadow:0 4px 14px var(--accent-soft); background:var(--accent-soft); }
+.lv-tile-quran { grid-column:1 / -1; min-height:0;
+  background:linear-gradient(135deg, var(--sky1), var(--sky2)); border:none; color:#fff; }
+.lv-tile-quran .lv-tile-gift { color:rgba(255,255,255,.9); }
+.lv-tile-quran .lv-tile-meta span { color:#fff; font-weight:800; }
+.lv-tile-top { display:flex; flex-direction:column; gap:2px; }
+.lv-tile-top b { font-size:14.5px; color:var(--text); line-height:1.3; }
+.lv-tile.active .lv-tile-top b, .lv-tile-quran .lv-tile-top b { color:inherit; }
+.lv-tile-top i { font-size:15px; color:var(--gold); font-family:var(--quran-font); font-style:normal; }
+.lv-tile-quran .lv-tile-top i { color:rgba(255,255,255,.95); }
+.lv-tile-gift { font-size:11.5px; color:var(--muted); line-height:1.55; flex:1 1 auto; }
+.lv-tile-meta { display:flex; flex-direction:column; gap:6px; }
+.lv-tile-meta span { font-size:10.5px; font-weight:700; color:var(--accent); }
+.lv-bar { display:flex; height:5px; border-radius:99px; background:var(--line); overflow:hidden; flex:1 1 auto; }
+.lv-bar i { display:block; height:100%; background:var(--accent-btn); border-radius:99px; }
+.lv-bar-lg { height:8px; margin:10px 0 6px; }
+.lv-back { border:none; background:transparent; color:var(--accent); font-family:inherit;
+  font-size:13.5px; font-weight:800; padding:2px 0 10px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.lv-back svg { width:15px; height:15px; }
+.lv-page-head { background:linear-gradient(135deg, var(--sky1), var(--sky2)); color:#fff;
+  border-radius:18px; padding:18px 16px; margin-bottom:12px; }
+.lv-page-head .lv-page-ar { font-family:var(--quran-font); font-size:26px; color:rgba(255,255,255,.95); text-align:right; }
+.lv-page-head h2 { margin:4px 0 6px; font-size:19px; }
+.lv-page-head p { margin:0; font-size:12.5px; color:rgba(255,255,255,.9); line-height:1.6; }
+.lv-page-meta { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:800; color:rgba(255,255,255,.95); }
+.lv-page-meta .lv-bar { background:rgba(255,255,255,.35); }
+.lv-page-meta .lv-bar i { background:#fff; }
+.learn-lesson-head { display:flex; align-items:center; gap:8px; }
+.learn-lesson-head h3 { flex:1; margin:0; }
+.learn-badge { flex:none; font-size:10px; font-weight:800; padding:4px 9px; border-radius:999px;
+  background:var(--accent-soft); color:var(--accent); }
+.learn-badge-done { background:var(--accent-btn); color:#fff; }
+.learn-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; margin-top:12px; }
+.learn-item { position:relative; border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center;
+  background:var(--card2); cursor:pointer; transition:box-shadow .2s ease, border-color .2s ease; }
+.learn-item:active { background:var(--accent-soft); }
+/* v2.25: the done-check — a small circle at the card's corner; the card
+   itself stays exactly the teaching material it was */
+.learn-check { position:absolute; top:7px; right:7px; width:22px; height:22px; border-radius:50%;
+  border:1.5px solid var(--line); background:var(--card); color:transparent; cursor:pointer;
+  font-size:12px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0; font-weight:900; }
+.learn-item-done .learn-check { background:var(--accent-btn); border-color:var(--accent-btn); color:#fff; }
+.learn-item-done { border-color:var(--accent-btn); background:var(--accent-soft); }
+/* V232-FIX (B28 — "when I'm selecting anything it's becoming as shaded
+   and becoming unreadable"): the done-card's hint lines used a
+   HARDCODED dark brown (#3f3a30) — fine on light themes, near-INVISIBLE
+   on Dark/AMOLED where the accent-soft tint is deep. Theme-aware tokens
+   now keep every line readable in every mode. */
+.learn-item-done .learn-sound, .learn-item-done .learn-ex,
+.learn-item-done .learn-mean { color:var(--text); opacity:.92; }
+.learn-item-done .learn-name { color:var(--text); }
+.learn-item.learn-flash { box-shadow:0 0 0 3px var(--accent-soft), 0 6px 18px rgba(0,0,0,.18); }
+.learn-ar { font-family:var(--quran-font); font-size:30px; line-height:1.8; }
+/* v2.28: the letter glyph is a SPEAK BUTTON — tap alif, hear "alif".
+   The badge is a quiet speaker hint; the active state pulses while the
+   name is being said. */
+button.learn-ar.learn-say { border:none; background:transparent; cursor:pointer; font-family:var(--quran-font);
+  position:relative; padding:0; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+button.learn-ar.learn-say .learn-say-badge { font-style:normal; font-size:13px; color:var(--muted);
+  display:inline-flex; transition:color .15s ease; }
+button.learn-ar.learn-say:active .learn-say-badge { color:var(--accent); }
+button.learn-ar.learn-say.saying { background:var(--accent-soft); border-radius:10px; color:var(--accent); }
+button.learn-ar.learn-say.saying .learn-say-badge { color:var(--accent); }
+button.learn-ar.nosay { cursor:default; }
+button.learn-ar.nosay .learn-say-badge { display:none; }
+.learn-name { font-size:12.5px; font-weight:800; color:var(--accent); margin-top:4px; }
+.learn-sound { font-size:11px; color:var(--muted); margin-top:3px; line-height:1.5; min-height:32px; }
+/* v2.21: the MEANING and the QURAN EXAMPLE lines on every learn card */
+.learn-mean { font-size:11.5px; color:var(--text); margin-top:4px; line-height:1.5; }
+.learn-ex { font-size:10.5px; color:var(--muted); margin-top:4px; line-height:1.55;
+  padding-top:5px; border-top:1px dashed var(--line); }
+.learn-ex b { color:var(--accent); }
+.learn-item .dua-listen { margin-top:8px; width:100%; justify-content:center; }
+/* v2.25: the CLASS header — teacher + resume + the plan progress bar */
+.learn-class-top { display:flex; align-items:center; gap:8px; }
+.learn-teacher { flex:1; min-width:0; display:flex; align-items:center; gap:10px; background:none;
+  border:none; cursor:pointer; text-align:left; padding:0; font-family:inherit; }
+.learn-teacher .lt-ic { flex:none; width:38px; height:38px; border-radius:12px; background:var(--accent-soft);
+  color:var(--accent); display:flex; align-items:center; justify-content:center; }
+.learn-teacher .lt-ic svg { width:19px; height:19px; }
+.learn-teacher .lt-txt { flex:1; min-width:0; }
+.learn-teacher .lt-txt b { display:block; font-size:14px; color:var(--text); }
+.learn-teacher .lt-txt small { display:block; font-size:11.5px; color:var(--muted); font-weight:700;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.learn-teacher .lt-go { flex:none; color:var(--muted); }
+.learn-teacher .lt-go svg { width:16px; height:16px; }
+.learn-resume-btn { flex:none; }
+.learn-planbar { height:8px; border-radius:999px; background:var(--accent-soft); overflow:hidden; margin-top:12px; }
+.learn-planbar i { display:block; height:100%; border-radius:999px;
+  background:linear-gradient(90deg, var(--accent), var(--accent2)); transition:width .4s ease; }
+.learn-planrow { display:flex; justify-content:space-between; font-size:11px; font-weight:800;
+  color:var(--muted); margin-top:5px; }
+
+/* ---------- sheet (glassy bottom popup) ---------- */
+#sheet-veil { position:fixed; inset:0; background:rgba(10,20,15,.45); z-index:40; display:none; }
+#sheet-veil.show { display:block; }
+#sheet { position:fixed; left:0; right:0; bottom:0; z-index:41;
+  background:#ffffff;
+  border:1px solid var(--line); border-bottom:none;
+  border-radius:24px 24px 0 0; box-shadow:0 -8px 30px rgba(20,40,30,.18);
+  max-height:82dvh; display:none; flex-direction:column; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + var(--nav-lift, 0px) * .5); }
+#sheet.show { display:flex; animation:up .22s ease; }
+@keyframes up { from{transform:translateY(60px);opacity:.5} to{transform:none;opacity:1} }
+/* v1.3 FIX: #sheet <header> rules
+   live here too */
+#sheet header { position:static !important; overflow:visible !important; padding:14px 16px 10px !important;
+  background:transparent !important; color:var(--text) !important; display:flex !important;
+  align-items:flex-start !important; gap:10px; flex:0 0 auto; }
+#sheet .sh-title { font-size:16px; font-weight:800; flex:1 1 auto; min-width:0; line-height:1.3; padding-top:1px;
+  overflow-wrap:anywhere; background:transparent !important; -webkit-background-clip:initial !important; }
+#sheet .sh-sub2 { display:block; font-size:11px; color:var(--muted); font-weight:400; margin-top:1px; }
+#sheet-body { overflow-y:auto; padding:4px 16px 18px; }
+#sheet-body .li-main { padding:10px 0; border-bottom:1px solid var(--line); }
+#sheet-body .li-title { font-weight:700; font-size:14px; }
+#sheet-body .li-sub { font-size:12px; color:var(--muted); margin-top:3px; line-height:1.5; }
+.sheet-btn { width:100%; border:none; border-radius:14px; background:linear-gradient(135deg, var(--accent2), var(--accent-btn)); color:#fff; font-family:inherit;
+  font-size:14px; font-weight:800; padding:13px; margin-top:8px; cursor:pointer;
+  box-shadow:0 3px 12px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,.25); }
+.sheet-btn.ghost { background:var(--glass); color:var(--text); border:1px solid var(--glass-line); box-shadow:inset 0 1px 0 rgba(255,255,255,.6); }
+#sheet input[type=text] { width:100%; border:1px solid var(--line); border-radius:10px; padding:12px; font-family:inherit; font-size:14px; background:var(--card2); color:var(--text); }
+
+/* v3.3.6: legal document reader */
+.legal-doc { font-size:13.5px; line-height:1.75; }
+.legal-doc h4 { margin:18px 0 6px; font-size:14.5px; }
+.legal-doc p { margin:6px 0; }
+/* v3.0: the "Surah Name N:M" chips inside the event sheet — one tap
+   opens the Quran exactly there (no searching) */
+.ev-quran { display:inline-block; margin:3px 4px 3px 0; padding:5px 11px; border:1px solid var(--accent); border-radius:999px;
+  background:var(--accent-btn); color:#fff; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.ev-quran span { opacity:.75; font-weight:400; }
+.ev-quran:active { transform:scale(.96); }
+.legal-doc ul { margin:6px 0; padding-left:18px; }
+.legal-doc li { margin:4px 0; }
+.legal-doc table { width:100%; border-collapse:collapse; margin:8px 0; font-size:12px; display:block; overflow-x:auto; }
+.legal-doc th, .legal-doc td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+/* v1.0: real links inside legal documents — underlined + accent so they
+   are visibly clickable (they were plain text before). */
+.legal-doc a, .hint a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; word-break:break-all; }
+.legal-doc a:active { opacity:0.7; }
+.legal-doc th { background:var(--glass); }
+.legal-doc code { background:var(--glass); padding:1px 5px; border-radius:6px; font-size:12px; }
+/* v3.3.10: khutbah list items (Friday sheet) */
+.kh-item { display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line); }
+.kh-item:last-child { border-bottom:none; }
+.kh-info { flex:1; min-width:0; }
+.kh-info b { display:block; font-size:13.5px; }
+.kh-info span { display:block; font-size:11.5px; color:var(--muted); margin-top:2px; }
+.kh-langs { display:flex; gap:6px; flex:none; }
+.kh-pill.on { background:var(--accent-btn); color:#fff; border-color:var(--accent-btn); }
+.kh-pill { border:1px solid var(--line); background:var(--card); color:inherit; padding:6px 12px; border-radius:99px; font-size:12.5px; cursor:pointer; }
+.kh-lang { border:1px solid var(--accent); background:var(--accent-soft); color:var(--accent); font-weight:700;
+  font-size:12px; padding:6px 10px; border-radius:10px; cursor:pointer; }
+/* v3.4.0: Ramadan timetable page */
+.rt-duas { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+@media (max-width:640px) { .rt-duas { grid-template-columns:1fr; } }
+.rt-dua { background:var(--accent-soft); border-radius:14px; padding:12px 14px; }
+.rt-dua b { display:block; font-size:13px; margin-bottom:6px; }
+.rt-dua .ar-block { direction:rtl; font-family:var(--quran-font); font-size:17px; line-height:1.9; margin:4px 0; color:var(--text); }
+/* v1.6: the zakat calculator */
+.zk-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media (max-width:640px) { .zk-grid { grid-template-columns:1fr; } }
+.zk-field { background:var(--glass); border-radius:12px; padding:10px 12px; }
+.zk-field label { display:block; font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:5px; }
+.zk-field input, .zk-field select { width:100%; border:1px solid var(--glass-line); border-radius:9px; padding:9px 10px;
+  font-family:inherit; font-size:14px; background:var(--card); color:var(--text); }
+.zk-total { background:linear-gradient(135deg, var(--accent-soft), var(--glass)); border-radius:14px; padding:14px 16px; margin:12px 0; }
+.zk-total b { font-size:20px; }
+.zk-note { font-size:12px; color:var(--muted); line-height:1.55; }
+.zk-hijri { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+.zk-hijri .chip { background:var(--accent-soft); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; }
+.rt-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+.rt-table th { background:var(--glass); text-align:left; padding:7px 9px; font-size:11.5px; color:var(--muted); }
+.rt-table td { border-top:1px solid var(--line); padding:7px 9px; }
+.rt-table tr.rt-today td { background:var(--accent-soft); font-weight:700; }
+/* v3.3.10: themed factory-reset modal (replaces the raw confirm() popup) */
+.rv-veil { position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center;
+  background:rgba(10,20,15,.55); }
+/* v1.2 fix: the .show rule was MISSING — the factory-reset modal and the
+   alarm-off modal added the class but stayed display:none (invisible). */
+.rv-veil.show { display:flex; }
+.rv-card { width:min(88vw, 360px); background:var(--card); border-radius:20px; padding:22px 20px;
+  box-shadow:0 24px 60px rgba(15,35,25,.35); text-align:center; }
+.rv-ic { width:52px; height:52px; margin:0 auto 12px; border-radius:16px; background:rgba(192,57,43,.12);
+  color:var(--danger); display:flex; align-items:center; justify-content:center; }
+.rv-ic svg { width:24px; height:24px; }
+.rv-card b { display:block; font-size:17px; margin-bottom:8px; }
+.rv-card p { margin:0 0 16px; font-size:13px; color:var(--muted); line-height:1.6; }
+.rv-actions { display:flex; gap:10px; }
+.rv-actions .btn-small { flex:1; padding:12px 0; }
+.rv-danger { background:var(--danger); border-color:var(--danger); color:#fff; }
+/* v3.3.10: mosque map pins */
+.map-pin { position:absolute; transform:translate(-50%,-92%); border:none; background:transparent; cursor:pointer;
+  z-index:3; padding:0; display:flex; align-items:center; justify-content:center; }
+.map-pin.you { background:var(--accent-btn); color:#fff; font-size:9px; font-weight:800; padding:5px 8px;
+  border-radius:10px; box-shadow:0 3px 10px var(--accent-soft); transform:translate(-50%,-50%); }
+.map-pin.mk { width:30px; height:30px; border-radius:50% 50% 50% 0; transform:rotate(-45deg) translate(-35%,-35%);
+  background:var(--gold); color:#fff; box-shadow:0 3px 10px rgba(201,165,60,.55); }
+.map-pin.mk svg { width:16px; height:16px; transform:rotate(45deg); }
+.lg-pills-wrap { margin:10px 0 2px; }
+.lg-pill-row { display:flex; flex-wrap:wrap; gap:6px; }
+.lg-pill { border:1px solid var(--glass-line); background:var(--glass); border-radius:999px; padding:6px 12px;
+  font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.lg-pill.on { background:linear-gradient(135deg, var(--accent2), var(--accent-btn)); color:#fff; border-color:transparent; }
+
+/* ---------- audio bar ---------- */
+#ab-close svg { width:14px; height:14px; }
+
+/* ---------- full-screen alarm (v3.3.0: animated, modern) ---------- */
+#alarm-overlay { position:fixed; inset:0; z-index:60; display:none; flex-direction:column;
+  background:linear-gradient(180deg,#06281d, var(--sky2)); color:#fff; padding:26px 22px; padding-top:max(26px, env(safe-area-inset-top), var(--top-fb, 0px)); overflow:hidden; }
+#alarm-overlay.show { display:flex; }
+.al-top { text-align:center; margin-top:7vh; position:relative; z-index:2; }
+#alarm-overlay.show .al-top { animation:alRise .5s cubic-bezier(.2,.9,.3,1.2) both; }
+.al-test { display:inline-block; font-size:11px; font-weight:800; letter-spacing:1.5px;
+  color:#dff3ea; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3);
+  border-radius:999px; padding:4px 12px; margin-bottom:10px; text-transform:uppercase; }
+.al-label { font-size:12px; letter-spacing:2px; text-transform:uppercase; opacity:.75; }
+.al-name { font-size:46px; font-weight:900; margin-top:6px; }
+.al-time { font-size:17px; opacity:.9; margin-top:4px; font-variant-numeric: tabular-nums; }
+.al-msg { text-align:center; font-size:14px; opacity:.9; margin-top:14px; line-height:1.6; position:relative; z-index:2; padding:0 8px; }
+#alarm-overlay.show .al-msg { animation:alRise .5s .12s cubic-bezier(.2,.9,.3,1.2) both; }
+.al-ref { text-align:center; font-size:12px; opacity:.75; margin-top:6px; line-height:1.5; position:relative; z-index:2; padding:0 8px; }
+.al-disc { text-align:center; font-size:11px; opacity:.55; margin-top:10px; line-height:1.5; position:relative; z-index:2; padding:0 14px; }
+/* pulsing rings behind the title */
+.al-pulse { position:absolute; top:12vh; left:50%; width:340px; height:340px; margin-left:-170px; pointer-events:none; }
+.al-pulse i { position:absolute; inset:0; border-radius:50%; border:2px solid rgba(255,255,255,.35); animation:alRing 2.4s linear infinite; }
+.al-pulse i:nth-child(2) { animation-delay:.8s } .al-pulse i:nth-child(3) { animation-delay:1.6s }
+@keyframes alRing { from { transform:scale(.12); opacity:.9 } to { transform:scale(1); opacity:0 } }
+@keyframes alRise { from { transform:translateY(26px); opacity:0 } to { transform:none; opacity:1 } }
+@keyframes alPop { from { transform:scale(0); opacity:0 } to { transform:scale(1); opacity:1 } }
+.al-btns { margin-top:auto; display:flex; flex-direction:row; gap:14px; justify-content:center; align-items:flex-start;
+  padding-bottom:max(14px, env(safe-area-inset-bottom)); position:relative; z-index:2; }
+.al-btn { border:none; cursor:pointer; font-family:inherit; display:flex; flex-direction:column; align-items:center; gap:8px; background:none; padding:0; min-width:96px; }
+.al-btn .b-circle { width:74px; height:74px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:26px; transition:transform .18s cubic-bezier(.2,.9,.3,1.4), filter .18s;
+  box-shadow:0 6px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+.al-btn:active .b-circle { transform:scale(.86); filter:brightness(1.25); }
+.al-btn .b-label { font-size:11.5px; font-weight:800; opacity:.92; text-shadow:0 1px 4px rgba(0,0,0,.5); text-align:center; line-height:1.35; }
+#alarm-overlay.show .al-btn { animation:alPop .55s cubic-bezier(.2,1.4,.4,1) both; }
+#alarm-overlay.show .al-btn:nth-child(2) { animation-delay:.1s }
+#alarm-overlay.show .al-btn:nth-child(3) { animation-delay:.2s }
+.al-stop .b-circle { background:linear-gradient(135deg,var(--accent),var(--accent2)); }   /* v1.4: theme accent */
+.al-snooze .b-circle { background:linear-gradient(135deg,#3e7bd0,#1f5fa8); }
+.al-off .b-circle { background:linear-gradient(135deg,#9a5ac0,#7a3a99); }
+
+/* ---------- toast ---------- */
+#toast { position:fixed; bottom:calc(10px + env(safe-area-inset-bottom, 0px) + var(--nav-h) + 18px); left:50%; transform:translateX(-50%) translateY(20px);
+  /* V231-FIX (B21, same class of bug as the mini pill): the toast's
+     bottom forgot the gesture-nav inset too — it kissed the nav on
+     every notched phone. */
+  background:rgba(20,32,26,.92); color:#fff; font-size:12.5px; padding:10px 18px; border-radius:20px;
+  opacity:0; transition:all .25s; pointer-events:none; z-index:70; max-width:86vw; text-align:center; }
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ---------- loading veil ---------- */
+#loading-veil { position:fixed; inset:0; background:var(--bg); z-index:99; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; }
+#loading-veil .lv-ring { width:46px; height:46px; border-radius:50%; border:4px solid var(--accent-soft); border-top-color:var(--accent); animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ---------- v3.2.3: GPS locating spinner (location sheet) ---------- */
+.loc-spinner { width:40px; height:40px; margin:0 auto; border-radius:50%; border:4px solid var(--accent-soft); border-top-color:var(--accent); animation:spin 1s linear infinite; }
+.loc-spinner.fail { border-top-color:#d05656; animation:none; }
+
+/* ---------- dark themes (with glass variants) ---------- */
+/* v1.3 FIX: --accent/--accent2/--accent-soft REMOVED from these rules.
+   They re-declared GREEN here, overriding whatever theme the JS applied —
+   the exact "dark mode stays green, only the header changes" bug. The JS
+   applyTheme() now owns every accent variable in every mode; these rules
+   keep only the dark SURFACES (backgrounds, text, lines). */
+body.dark, html.dark { --bg:#0e1512; --card:#17211c; --card2:#1d2a23; --text:#e8f0ea; --muted:#8aa596; --line:#22312a;
+  --glass:#17211c; --glass-line:rgba(255,255,255,.09); --glassy:rgba(23,33,28,.62); }
+/* v2.16 (pre-paint flash): the inline head script sets html.dark/html.amoled
+   BEFORE first paint, but the dark variables were scoped to BODY.dark only —
+   the first paint rendered LIGHT until applyTheme() added the body class a
+   beat later. Mirroring the blocks onto html.dark/html.amoled makes the
+   very first frame already dark. */
+html.dark body, body.dark { --bg:#0e1512; --card:#17211c; --card2:#1d2a23; --text:#e8f0ea; --muted:#8aa596; --line:#22312a;
+  --glass:#17211c; --glass-line:rgba(255,255,255,.09); --glassy:rgba(23,33,28,.62); }
+html.amoled body, body.amoled { --bg:#000000; --card:#000000; --card2:#000000; --text:#ffffff; --muted:#a8c2b2;
+  --line:#1f2a24; --glass:#000000; --glass-line:rgba(255,255,255,.10); --glassy:rgba(0,0,0,.55); }
+/* v2.1 (user report: "amoled black — most parts go grey"): TRUE black.
+   Cards were rgba-glass (.62 white!) because --glass had no AMOLED
+   override and the old --card greys never applied (cards use --glass).
+   Now: --glass is opaque black, cards are #000 with a hairline. */
+body.amoled { --bg:#000000; --card:#000000; --card2:#000000; --text:#ffffff; --muted:#a8c2b2;
+  --line:#1f2a24; --glass:#000000; --glass-line:rgba(255,255,255,.10); }
+/* v1.4 (user report): AMOLED looked washed out — brighter text, a less
+   dead muted color and a slightly stronger line so cards stay visible
+   on true black. */
+/* v1.3 FIX: the closing brace above was accidentally removed, which
+   nested EVERY rule below inside body.amoled (CSS nesting) — the sheet
+   header/X rules then only applied in AMOLED mode and the X collapsed
+   to icon-size in light/dark. */
+body.dark .mosque-item:active, body.amoled .mosque-item:active { background:var(--accent-soft); }
+body.dark #sheet { background:linear-gradient(180deg, #1a2520, #141d18); border-color:rgba(255,255,255,.08); }
+/* v2.1: the sheet is TRUE black on AMOLED — the grey gradient was the
+   biggest grey surface in the app (the picker, the alarms, everything
+   that opens as a sheet). */
+body.amoled #sheet { background:#000000; border-color:rgba(255,255,255,.10); }
+body.dark .card { box-shadow:0 2px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04); }
+body.amoled .card { box-shadow:none; border:1px solid var(--line); background:#000000; }
+body.dark .row select, body.dark .set-row select, body.dark .quran-toolbar select,
+body.amoled .row select, body.amoled .set-row select, body.amoled .quran-toolbar select {
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%238aa596' stroke-width='1.6' fill='none' stroke-linecap='round'/></svg>"); }
+/* ===================== v1.1 additions ===================== */
+
+/* ---------- Friday banner: khutbah player strip (play / pause / stop) ---------- */
+#jumuah-banner.show { flex-direction:column; align-items:stretch; gap:9px; }
+#jumuah-banner .j-main { display:flex; align-items:center; gap:10px; }
+#jumuah-banner .j-main > div:nth-child(2) { flex:1; min-width:0; }
+#jumuah-banner .j-main .btn-small { flex:none; }
+#khutbah-bar { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.28); border-radius:13px; padding:6px 8px 6px 6px; }
+.jctl { width:40px; height:40px; flex:0 0 40px; border:none; border-radius:12px; padding:0; cursor:pointer;
+  background:rgba(255,255,255,.5); color:#3a2c05; display:flex; align-items:center; justify-content:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6); }
+.jctl:active { transform:scale(.94); }
+.jctl svg { width:18px; height:18px; }
+#khutbah-bar .kb-info { flex:1; min-width:0; }
+#khutbah-bar b { display:block; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#khutbah-bar small { display:block; font-size:11px; opacity:.95; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* ---------- sheet header: the close button can never be squeezed or clipped ---------- */
+#sheet header { gap:10px; }
+/* v1.3: the sheet's X button — the global .hbtn (white glass, for the
+   colored header) was nearly invisible on the sheet's dark card, and the
+   header flex squeezed it to ~18px (tap-target failure). Fixed size,
+   never squeezed: flex:none + min/max width. */
+#sheet header .hbtn { background:var(--card2) !important; color:var(--text) !important;
+  border:1px solid var(--line); flex:none !important; width:40px !important; min-width:40px !important;
+  max-width:40px !important; height:40px !important; padding:0 !important; margin-left:auto; }
+#sheet .sh-title { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+/* v1.3: the duplicate rule above (flex:0 0 38px) was removed — the sized rule with !important owns the X button */
+
+/* ---------- khutbah picker rows: one "Keep ready" + a language menu ---------- */
+.kh-row { padding:12px 2px; border-bottom:1px solid var(--line); }
+.kh-row:last-child { border-bottom:none; }
+.kh-row .kh-top { font-weight:700; font-size:14px; line-height:1.35; }
+.kh-row .kh-date { font-size:11.5px; color:var(--muted); margin-top:2px; }
+.kh-act {
+  /* v2.1 (user report: "the whole thing shakes left-right"): a GRID with
+     FIXED tracks. The old flex row resized every button whenever a label
+     changed (Listen → ■ Stop, English → اَلْعَرَبِيَّة) — the whole row
+     visibly shifted sideways. Fixed tracks end that: the buttons keep
+     their exact width no matter what the label says. */
+  display:grid;
+  grid-template-columns: 92px minmax(0,1fr) 112px;
+  gap:8px; margin-top:10px; position:relative; align-items:stretch;
+}
+.kh-prev { border:none; border-radius:12px; height:46px; padding:0 8px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; background:var(--accent-soft); color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; justify-content:center; }
+/* v2.1: .sheet-btn.ghost (kh-prev's other classes) brings its own
+   padding/border/line-height — neutralize so all three buttons share
+   ONE box and baseline. */
+.kh-act .kh-prev.sheet-btn { padding:0 8px; border:none; margin:0; line-height:1.1; }
+/* v2.13: the LIVE khutbah row — its button shows Pause/Resume and is
+   tinted while that khutbah is sounding (state pushes keep it in sync). */
+.kh-prev.kh-live { background:var(--accent-btn); color:#fff; }
+.kh-act .kh-keep { height:46px; padding:0 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* ---------- v2.15: language rows — ONE Use button, right-aligned ----------
+   (user report: "in select languages the Use button is not aligned").
+   The language sheet reused .kh-act (a 3-track grid built for khutbah
+   rows) so the lone Use button landed in a 92px first track UNDER the
+   text. This row: name on the left, RTL/LTR note under it, one full
+   height Use button on the right — on ONE line. */
+.lang-row { display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid var(--line); }
+.lang-row:last-child { border-bottom:none; }
+.lang-row .lang-name { flex:1; min-width:0; font-weight:700; font-size:14px; line-height:1.35; }
+.lang-row .lang-name .badge { margin-left:6px; }
+.lang-row .lang-dir { font-size:11.5px; color:var(--muted); margin-top:2px; }
+.lang-row .lang-use { flex:0 0 auto; min-width:96px; height:46px; padding:0 18px; border:none; border-radius:12px;
+  font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;
+  background:var(--accent-soft); color:var(--accent); white-space:nowrap; }
+.lang-row .lang-use:active { transform:scale(.97); }
+
+/* ============ v2.15: THE GLASS SYSTEM ============
+   Every surface becomes a translucent frost panel: backdrop blur, soft
+   inner highlight, lift-on-hover. Compositor-friendly: only transform
+   and opacity animate. Layer v2 adds inset wells, segmented controls,
+   chips and sheen sweeps. */
+.glass, .glass-chip, .glass-bar, .glass-inset, .glass-input {
+  position:relative;
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);
+  backdrop-filter:blur(18px) saturate(1.35);
+  border:1px solid rgba(255,255,255,.38);
+  background:linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,.28));
+  box-shadow:0 10px 34px rgba(31,58,46,.16),
+    inset 0 1px 0 rgba(255,255,255,.65),
+    inset 0 -1px 0 rgba(31,58,46,.06);
+  transition:transform .22s cubic-bezier(.34,1.4,.5,1), box-shadow .22s ease, opacity .22s ease;
+}
+.glass:hover, .glass-chip:hover { transform:translateY(-2px); box-shadow:0 16px 44px rgba(31,58,46,.2), inset 0 1px 0 rgba(255,255,255,.7); }
+.glass-inset { /* v2: inset wells — inputs sit DOWN inside the glass */
+  background:linear-gradient(180deg, rgba(31,58,46,.05), rgba(255,255,255,.5));
+  box-shadow:inset 0 2px 6px rgba(31,58,46,.14), inset 0 -1px 0 rgba(255,255,255,.55);
+  border-color:rgba(255,255,255,.22);
+}
+.glass-input { border-radius:14px; }
+.glass-bar { border-radius:18px; }
+.glass-chip { border-radius:999px; padding:7px 14px; font-size:12.5px; font-weight:700; }
+/* v2: sheen sweep — a diagonal light band that crosses on hover */
+.glass, .glass-chip { overflow:hidden; }
+.glass::after, .glass-chip::after {
+  content:''; position:absolute; left:-60%; top:-110%; width:45%; height:320%;
+  background:linear-gradient(105deg, rgba(255,255,255,0), rgba(255,255,255,.5), rgba(255,255,255,0));
+  transform:skewX(-18deg) translateX(0); opacity:0; pointer-events:none;
+  transition:opacity .3s ease, transform .7s cubic-bezier(.2,.8,.3,1);
+}
+.glass:hover::after, .glass-chip:hover::after { opacity:1; transform:skewX(-18deg) translateX(320%); }
+/* v2: segmented control — the mode picker and similar either/or rows */
+.glass-seg { display:flex; gap:4px; padding:4px; border-radius:14px;
+  -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3);
+  background:linear-gradient(180deg, rgba(31,58,46,.06), rgba(255,255,255,.34));
+  border:1px solid rgba(255,255,255,.3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 5px rgba(31,58,46,.1); }
+.glass-seg button { flex:1; border:none; border-radius:11px; background:transparent; color:var(--muted);
+  font-family:inherit; font-size:13px; font-weight:700; padding:8px 10px; cursor:pointer;
+  transition:transform .18s ease, color .18s ease, background .18s ease; }
+.glass-seg button.on { color:var(--accent); background:rgba(255,255,255,.72);
+  box-shadow:0 2px 8px rgba(31,58,46,.14), inset 0 1px 0 #fff; }
+.glass-seg button:active { transform:scale(.96); }
+
+/* ============ v2.15: AURORA MESH (.zipp-mesh) ============
+   Three accent-tinted radial blooms behind the app on a warm white base;
+   night-ink variant in dark/AMOLED. Pure transform/opacity — no layout. */
+.zipp-mesh { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+  background:
+    radial-gradient(38rem 30rem at 12% -8%, var(--mesh1, rgba(13,122,87,.24)), transparent 62%),
+    radial-gradient(34rem 26rem at 96% 12%, var(--mesh2, rgba(76,194,151,.20)), transparent 60%),
+    radial-gradient(30rem 34rem at 55% 108%, var(--mesh3, rgba(26,75,63,.16)), transparent 58%),
+    linear-gradient(180deg, #fbfaf5, #f4f4ee); }
+html.dark body .zipp-mesh, body.dark .zipp-mesh { background:
+    radial-gradient(38rem 30rem at 12% -8%, var(--mesh1, rgba(76,194,151,.16)), transparent 62%),
+    radial-gradient(34rem 26rem at 96% 12%, var(--mesh2, rgba(58,80,72,.30)), transparent 60%),
+    radial-gradient(30rem 34rem at 55% 108%, var(--mesh3, rgba(20,28,24,.5)), transparent 58%),
+    linear-gradient(180deg, #121815, #0e1512); }
+html.amoled body .zipp-mesh, body.amoled .zipp-mesh { background:
+    radial-gradient(38rem 30rem at 12% -8%, rgba(76,194,151,.10), transparent 62%),
+    radial-gradient(30rem 34rem at 55% 108%, rgba(255,255,255,.06), transparent 58%),
+    #000; }
+.zipp-mesh .mesh-bloom { position:absolute; border-radius:50%;
+  filter:blur(60px); opacity:.75; will-change:transform;
+  animation:meshDrift 26s ease-in-out infinite alternate; }
+@keyframes meshDrift { from { transform:translate3d(0,0,0) scale(1); } to { transform:translate3d(4%, -3%, 0) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .zipp-mesh .mesh-bloom { animation:none; } .glass, .glass-chip { transition:none; } }
+.kh-keep { flex:1; min-width:0; border:none; border-radius:12px 0 0 12px; padding:11px 10px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer;
+  background:linear-gradient(135deg, var(--accent2), var(--accent-btn)); color:#fff; }
+.kh-keep.ready { background:var(--card2); color:var(--accent2); }
+.kh-lang-btn { flex:0 0 128px; max-width:128px; border:1px solid var(--accent); border-left:none; border-radius:0 12px 12px 0; padding:11px 9px;
+  font-family:inherit; font-size:13px; font-weight:700; background:var(--accent-soft); color:var(--accent2); cursor:pointer;
+  display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.kh-lang-btn > span:first-child { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.kh-lang-btn .kh-chev { flex:none; width:12px; height:8px; color:var(--accent); transition:transform .15s ease; }
+.kh-lang-btn .kh-chev svg { width:12px; height:8px; display:block; }
+/* v1.2 (user report): make it OBVIOUS this button opens a menu — label,
+   chevron, and an animated open state */
+.kh-lang-btn::after { content:none; }
+.kh-lang-btn[aria-expanded="true"] { background:var(--accent-btn); color:#fff; }
+.kh-lang-btn[aria-expanded="true"] .kh-chev { color:#fff; transform:rotate(180deg); transition:transform .15s ease; }
+.kh-menu { position:absolute; right:0; top:100%; z-index:5; width:180px; display:none; padding:6px; background:var(--card);
+  border:1px solid var(--glass-line); border-radius:13px; box-shadow:0 12px 30px rgba(15,35,25,.3); }
+.kh-menu.open { display:block; }
+.kh-menu.up { bottom:calc(100% + 6px); }
+.kh-menu.down { top:calc(100% + 6px); }
+.kh-menu button { display:flex; align-items:center; gap:8px; width:100%; border:none; background:transparent; color:var(--text);
+  font-family:inherit; font-size:13.5px; font-weight:600; padding:10px; border-radius:9px; cursor:pointer; text-align:left; }
+.kh-menu button:active { background:var(--accent-soft); }
+.kh-menu button.cs-sel { color:var(--accent); font-weight:800; }
+.kh-menu .kh-check { margin-left:auto; color:var(--accent); font-weight:900; }
+.kh-menu .kh-native { font-size:12px; font-weight:500; color:var(--muted); }
+
+/* ---------- Settings: a hub — every category opens its own page ---------- */
+#perm-rows .set-row { border-radius:var(--radius); margin-bottom:10px; box-shadow:0 2px 10px rgba(20,40,30,.06), inset 0 1px 0 rgba(255,255,255,.7); }
+body.dark #perm-rows .set-row, body.amoled #perm-rows .set-row { box-shadow:0 2px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04); }
+.sub-head { display:flex; align-items:center; gap:10px; margin:2px 0 14px; }
+.sub-back { flex:none; background:var(--card); color:var(--accent2); box-shadow:0 2px 10px rgba(20,40,30,.08), inset 0 1px 0 rgba(255,255,255,.7); }
+.sub-back svg { width:18px; height:18px; }
+.sub-title { font-size:20px; font-weight:800; min-width:0; }
+.set-row.hubrow { cursor:pointer; }
+.set-row.hubrow:active { background:var(--card2); }
+.s-chev { flex:none; display:flex; color:var(--muted); transform:scaleX(-1); }
+.s-chev svg { width:15px; height:15px; display:block; }
+#hub-legal { margin-top:2px; }
+#hub-legal h3 { margin-bottom:2px; }
+.widget-steps { margin:0 0 10px; padding-left:20px; }
+.widget-steps li { margin:5px 0; }
+
+/* ---------- Legal & Transparency: real rows (icon · title · summary · arrow) ---------- */
+.legal-row { display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
+.legal-row:last-of-type { border-bottom:none; }
+.legal-row:active { opacity:.6; }
+.legal-row .lr-ic { flex:none; width:36px; height:36px; border-radius:11px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; }
+.legal-row .lr-ic svg { width:18px; height:18px; }
+.legal-row .lr-info { flex:1; min-width:0; }
+.legal-row .lr-title { font-weight:700; font-size:13.5px; }
+.legal-row .lr-sub { font-size:11.5px; color:var(--muted); margin-top:1px; }
+.legal-row .lr-go { flex:none; display:flex; color:var(--accent); transform:scaleX(-1); }
+.legal-row .lr-go svg { width:15px; height:15px; display:block; }
+.legal-meta { font-size:11.5px; color:var(--muted); margin-top:10px; text-align:center; line-height:1.6; }
+.legal-doc a::after { content:' \2197'; font-size:.9em; text-decoration:none; display:inline-block; }
+
+/* ---------- high-latitude rule: automatic — this is only its explanation ---------- */
+.hl-note { display:none; margin-top:10px; padding:9px 11px; border-radius:11px; background:var(--accent-soft); color:var(--accent2); font-size:11.5px; line-height:1.55; }
+.hl-note.show { display:block; }
+.hl-rule { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:14px; margin-bottom:8px; }
+
+/* ---------- Quran: search · surah navigation · grouped Listen / Read options ---------- */
+.q-search { margin-bottom:12px; }
+.q-search-box { display:flex; align-items:center; gap:9px; padding:0 12px; border:1px solid var(--glass-line); border-radius:12px; background:var(--glass);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 1px 4px rgba(20,40,30,.06); }
+.q-search-box:focus-within { border-color:var(--accent-btn); }
+.q-search-box .qsi { flex:none; display:flex; color:var(--muted); }
+.q-search-box .qsi svg { width:16px; height:16px; }
+.q-search-box input { flex:1; min-width:0; border:none; outline:none; background:transparent; font-family:inherit; font-size:14.5px; color:var(--text); padding:11px 0;
+  -webkit-appearance:none; appearance:none; }
+.q-search-box input::placeholder { color:var(--muted); }
+.q-scopes { display:flex; gap:6px; margin-top:8px; }
+.q-scope { flex:1; min-width:0; border:1px solid var(--glass-line); border-radius:10px; padding:8px 4px; background:var(--glass); color:var(--text);
+  font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.q-scope.on { background:var(--accent-btn); border-color:var(--accent-btn); color:#fff; }
+#q-search-results { margin-top:8px; max-height:46vh; overflow-y:auto; }
+#q-search-results:empty { display:none; }
+.qsr { display:block; width:100%; margin-bottom:6px; padding:10px 12px; border:none; border-radius:12px; background:var(--card); color:var(--text);
+  font-family:inherit; text-align:left; cursor:pointer; }
+.qsr:active { background:var(--accent-soft); }
+.qsr .qsr-h { font-weight:800; font-size:13px; color:var(--accent2); }
+.qsr .qsr-t { font-size:13px; line-height:1.5; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.qsr .qsr-t.ar { font-family:var(--quran-font); font-size:17.5px; line-height:1.9; direction:rtl; text-align:right; }
+.qsr mark { background:rgba(201,165,60,.42); color:inherit; border-radius:3px; padding:0 1px; }
+.qsr-more { padding:4px 0 8px; text-align:center; font-size:11.5px; color:var(--muted); }
+.q-surah-row { display:flex; align-items:stretch; gap:8px; margin:14px 0 12px; }
+/* V242-D4 (user report: "the search bar is attached to the Read Full Quran
+   tile — leave some space under it"): the search block gets real margin. */
+#q-search-block { margin-top:16px; }
+.q-surah-row select { flex:1 1 auto; width:auto; min-width:0; max-width:none; }
+.q-surah-row .cs-btn { flex:1 1 auto; width:auto; min-width:0; max-width:none; }
+.qnav { flex:none; width:46px; min-height:46px; border:none; border-radius:12px; padding:0; background:var(--accent-btn); color:#fff; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 3px 12px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,.25); }
+.qnav:active { transform:scale(.95); }
+.qnav:disabled { opacity:.35; }
+.qnav svg { width:18px; height:18px; }
+.qnav .flip { display:flex; transform:scaleX(-1); }
+.q-sec { margin-top:10px; border:1px solid var(--glass-line); border-radius:14px; background:var(--card); overflow:hidden; }
+.q-sec-head { display:flex; align-items:center; gap:10px; width:100%; border:none; padding:12px 12px 12px 14px; background:transparent; color:var(--text);
+  font-family:inherit; text-align:left; cursor:pointer; }
+.q-sec-name { flex:none; display:flex; align-items:center; gap:7px; font-size:13px; font-weight:800; letter-spacing:.5px; }
+.q-sec-name svg { width:16px; height:16px; color:var(--accent); }
+.q-sec-sum { flex:1; min-width:0; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; }
+.q-sec-chev { flex:none; display:flex; color:var(--muted); transform:rotate(-90deg); transition:transform .18s ease; }
+.q-sec-chev svg { width:13px; height:13px; display:block; }
+.q-sec.open .q-sec-chev { transform:rotate(90deg); }
+.q-sec-body { display:none; padding:0 12px 12px; }
+.q-sec.open .q-sec-body { display:block; }
+.q-lab { display:block; margin:11px 2px 5px; font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+/* v2.28: the A+ / A− Quran text-size buttons (main page + reader sheet) */
+.qsize-btn { flex:none; min-width:56px; padding:10px 12px; border:1px solid var(--line); border-radius:12px;
+  background:var(--card2); color:var(--text); font-family:inherit; font-size:15px; font-weight:900;
+  cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+.qsize-btn:active { background:var(--accent-soft); }
+.qsize-btn:disabled { cursor:default; }
+.q-sec-body select, .q-sec-body .cs-btn { width:100%; max-width:none; }
+.mushaf .mw-a { border-radius:6px; transition:background .15s ease; }
+.mushaf .mw-a.playing { background:var(--accent-soft); }
+.mushaf .mw-a.seek { background:var(--accent-soft); }
+.ayah.seek { animation:seekFlash 1.6s ease; }
+@keyframes seekFlash { 0%,55% { box-shadow:inset 0 0 0 3px var(--gold); } 100% { box-shadow:none; } }
+.q-surah-nav { display:flex; gap:10px; margin:14px 0 18px; }
+.qnav-b { flex:1; min-width:0; min-height:50px; border:1px solid var(--glass-line); border-radius:13px; padding:8px 12px; background:var(--card); color:var(--text);
+  font-family:inherit; cursor:pointer; display:flex; align-items:center; gap:9px; text-align:left;
+  box-shadow:0 2px 10px rgba(20,40,30,.06), inset 0 1px 0 rgba(255,255,255,.7); }
+.qnav-b.next { justify-content:flex-end; text-align:right; }
+.qnav-b:active { background:var(--card2); }
+.qnav-b:disabled { opacity:.4; }
+.qnav-b svg { flex:none; width:16px; height:16px; color:var(--accent); }
+.qnav-b .qnav-arrow { flex:none; display:flex; }
+.qnav-b .qnav-arrow.flip { transform:scaleX(-1); }   /* v1.5: only NEXT mirrors — Previous points LEFT */
+.qnav-b span { display:block; font-size:10px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); }
+/* V241-D6 (user report: "previous/next surah names are not fitting in the
+   box, should never be outside"): a flex child's default min-width:auto
+   let the name DIV grow past the box and the ellipsis never fired. The
+   inner div now shrinks (min-width:0) and the box clips — long names end
+   with "…" INSIDE the rounded box, always. */
+.qnav-b > div { flex:1 1 auto; min-width:0; }
+.qnav-b { overflow:hidden; }
+.qnav-b small { display:block; margin-top:1px; font-size:14.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* ---------- V241: quick tiles + glass widgets ---------- */
+.quick-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+.quick-tile { display:flex; align-items:center; gap:11px; width:100%; text-align:left; padding:13px 14px;
+  border:1px solid var(--glass-line); border-radius:16px; background:var(--glassy); color:var(--text);
+  cursor:pointer; font-family:inherit; position:relative; overflow:hidden;
+  box-shadow:0 4px 16px rgba(20,40,30,.10), inset 0 1px 0 rgba(255,255,255,.45);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+.quick-tile:active { transform:scale(.97); }
+.quick-tile .qt-ic { flex:none; width:40px; height:40px; border-radius:12px; background:var(--accent-soft);
+  display:flex; align-items:center; justify-content:center; color:var(--accent2); }
+.quick-tile .qt-ic svg { width:21px; height:21px; }
+.quick-tile .qt-txt { flex:1; min-width:0; }
+.quick-tile .qt-txt b { display:block; font-size:13.5px; font-weight:800; }
+.quick-tile .qt-txt small { display:block; margin-top:2px; font-size:11px; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* V241-D10 (#10): the Next Prayer widget becomes real GLASS — the page
+   behind blurs through the tinted sky gradient and the text gets a shadow
+   so it stays crisp on every theme. */
+#hero { position:relative; border-radius:var(--radius); color:#fff; padding:18px 20px; margin-bottom:14px;
+  background:transparent; overflow:hidden;
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+#hero::before { content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg, var(--sky1), var(--sky2)); opacity:.85; }
+/* V242-D2 (user report: "in the next prayer tile you just gave empty
+   space"): "#hero > *" forced EVERY child to position:relative — including
+   .hero-orn, whose absolute corner anchoring died, so the 110px ornament
+   became an in-flow block of blank space at the bottom of the widget. It
+   is excluded now and re-pinned; the glass layers stay as designed. */
+#hero > *:not(.hero-orn) { position:relative; z-index:1; }
+#hero .hero-orn { position:absolute; right:-12px; bottom:-14px; }
+#hero .hp-name, #hero .hp-time, #hero .hp-clock, #hero .hp-count, #hero .hero-dates b {
+  text-shadow:0 1px 6px rgba(0,0,0,.38); }
+#hero .hero-dates span { text-shadow:0 1px 4px rgba(0,0,0,.32); }
+/* the daily verse/hadith cards get the same widget treatment */
+.daily-card { background:var(--glassy); border:1px solid var(--glass-line);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  box-shadow:0 4px 16px rgba(20,40,30,.10), inset 0 1px 0 rgba(255,255,255,.45); }
+/* V241-D7 (#7): the Go-to tab that is open gets the accent */
+.fq-set-row .sheet-btn.on { background:var(--accent-btn); color:#fff; border-color:var(--accent-btn); }
+
+/* ---------- v1.1 DARK / AMOLED MODE FIXES ----------
+   The Friday banner and its khutbah strip, the theme grid and several v1.1
+   controls carried hardcoded light colors (white glass, dark text), which
+   broke dark/AMOLED mode. These overrides re-derive every one of them from
+   the theme variables, so all 6 themes × 3 modes stay readable. */
+body.dark #khutbah-bar, body.amoled #khutbah-bar {
+  background:var(--card2); }
+body.dark .jctl, body.amoled .jctl {
+  background:var(--card2); color:var(--accent2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+body.dark #jumuah-banner .btn-small, body.amoled #jumuah-banner .btn-small,
+body.dark #jumuah-banner .jctl, body.amoled #jumuah-banner .jctl {
+  background:rgba(0,0,0,.28); color:#ffe9b0; border-color:rgba(255,255,255,.14); }
+body.dark #jumuah-banner .btn-small:active, body.amoled #jumuah-banner .btn-small:active { transform:scale(.96); }
+body.dark #khutbah-bar b, body.amoled #khutbah-bar b { color:var(--text); }
+body.dark #khutbah-bar small, body.amoled #khutbah-bar small { color:var(--muted); }
+body.dark .kh-keep, body.amoled .kh-keep { box-shadow:none; }
+body.dark .kh-lang-btn, body.amoled .kh-lang-btn { background:rgba(255,255,255,.05); }
+body.dark .theme-swatch, body.amoled .theme-swatch { border-color:rgba(255,255,255,.25); }
+body.dark .q-search-box, body.amoled .q-search-box {
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 1px 4px rgba(0,0,0,.25); }
+body.dark .qnav, body.amoled .qnav { box-shadow:0 3px 12px rgba(0,0,0,.4); }
+body.dark .qnav-b, body.amoled .qnav-b {
+  box-shadow:0 2px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05); }
+body.dark .qsr, body.amoled .qsr { box-shadow:0 1px 4px rgba(0,0,0,.3); }
+body.dark .q-sec, body.amoled .q-sec { box-shadow:0 2px 10px rgba(0,0,0,.3); }
+body.dark .qsr mark, body.amoled .qsr mark { background:rgba(201,165,60,.55); color:#ffe9b0; }
+body.dark .hl-note, body.amoled .hl-note { color:var(--accent2); }
+body.dark .rt-table th, body.amoled .rt-table th { border-bottom:1px solid var(--line); }
+body.dark .widget-steps li b, body.amoled .widget-steps li b { color:var(--accent2); }
+
+/* ---------- v1.1 dark-mode fixes, round 2 (contrast-verified) ----------
+   Measured with the computed-style checker: on the gold banner the Khutbah
+   button (glass bg + accent text) read contrast 1.0 in EVERY mode, and on
+   AMOLED the play glyph (0.0-lum background + 0.0-lum button) read 1.14.
+   Fixes: banner buttons always get the dark-gold treatment; the strip play
+   button uses a light surface + dark glyph in dark modes. */
+#jumuah-banner .btn-small { background:rgba(0,0,0,.30); color:#ffe9b0; border-color:rgba(255,255,255,.22); }
+/* v2.0: one consistent look in BOTH dark modes — theme accent pill,
+   white glyph (the old dark rule was a random LIGHT chip). */
+body.dark #khutbah-bar .jctl, body.amoled #khutbah-bar .jctl { background:var(--accent-btn); color:#ffffff; }
+body.dark #khutbah-bar .jctl svg, body.amoled #khutbah-bar .jctl svg { color:#ffffff; }
+/* the banner Khutbah button: one rule, every mode (was an inline light-only
+   style that forced white-on-glass in dark mode too) */
+#jumuah-banner .btn-small { background:rgba(0,0,0,.30); color:#ffe9b0; border-color:rgba(255,255,255,.22); }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="status-scrim" aria-hidden="true"></div>
+  <header>
+    <div class="h-title" id="hdr-title">Muslim Prayers <span class="h-sub">prayer times &amp; Quran</span></div>
+    <div class="h-btns">
+      <button class="hbtn" id="btn-locate" title="Location"><span data-icon="pin"></span></button>
+      <button class="hbtn" id="btn-sync" title="Refresh"><span data-icon="refresh"></span></button>
+    </div>
+  </header>
+
+  <div id="pages">
+
+    <!-- ============ HOME ============ -->
+    <section class="page active" id="page-home">
+      <div id="jumuah-banner">
+        <div class="j-main">
+          <div class="j-ic" data-icon="mosque"></div>
+          <div style="flex:1;min-width:0"><b>Jumu'ah Mubarak!</b><small id="jumuah-sub">Today is Friday — Dhuhr today is Jumu'ah prayer</small></div>
+          <!-- v3.3.10: Friday khutbah player — a group that prays Jumu'ah
+               themselves can play the week's khutbah (Arabic / English / Urdu
+               voices from the UAE Awqaf archive) while one of them leads the
+               prayer, per the schools that treat the khutbah as obligatory. -->
+          <button class="btn-small" id="btn-khutbah"><span data-icon="book"></span> <b>Khutbah</b></button>
+        </div>
+        <!-- v1.1: the khutbah PLAYER on the banner itself — play / pause,
+             what is kept ready, and stop. -->
+        <div id="khutbah-bar">
+          <button type="button" class="jctl" id="kh-toggle" aria-label="Play or pause the khutbah"></button>
+          <div class="kb-info"><b id="khutbah-bar-title">Khutbah for Jumu'ah</b><small id="khutbah-bar-state">—</small></div>
+
+        </div>
+      </div>
+
+      <div id="loc-banner">
+        <div class="s-ic" data-icon="pin"></div>
+        <div style="flex:1"><b id="lb-text">Using your last known location</b><span id="lb-sub" style="display:block;font-size:11.5px;opacity:.85"></span></div>
+      </div>
+
+      <!-- v3.3.5: phone-clock vs selected-location timezone mismatch warning.
+           The app calculates prayer times from the PHONE's clock, so a phone
+           still set to another region's time zone shifts every time. -->
+      <!-- v3.3.8: the timezone warning card now uses the app's own theme
+           variables (it was dark-brown inline styles on the green app, and
+           nearly unreadable in dark/AMOLED modes). The Dismiss button is
+           GONE: the box stays only while phone time and the location's time
+           actually differ - fix the phone clock (button) or re-pick the city
+           and the box disappears by itself. -->
+      <div id="tz-warn" style="display:none;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:0 2px 10px rgba(13,122,87,.08)">
+        <div style="display:flex;align-items:center;gap:10px;color:var(--text)">
+          <div style="font-size:22px">⏰</div>
+          <b id="tzw-title" style="font-size:15px;color:var(--text)">Phone clock doesn't match this location</b>
+        </div>
+        <div class="hint" id="tzw-body" style="margin:8px 0 10px;color:var(--muted);line-height:1.6"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="sheet-btn" id="tzw-open" style="margin:0;padding:10px 14px;width:auto">Open Date &amp; time settings</button>
+        </div>
+      </div>
+
+      <div id="hero">
+        <div class="hero-top">
+          <div>
+            <div class="hp-label">Next Prayer</div>
+            <div class="hp-name" id="hp-name">—</div>
+            <div class="hp-time" id="hp-time">--:--</div>
+          </div>
+          <div class="hero-clock" id="hp-clock">--:--:--</div>
+        </div>
+        <div class="hp-count" id="hp-countdown">--:--:--</div>
+        <div class="progressbar"><div id="hero-progress" style="width:0%"></div></div>
+        <div class="hero-dates">
+          <div><b id="hd-greg">—</b><span id="hd-loc">—</span></div>
+          <div style="text-align:right"><b id="hd-hijri">—</b><span id="hd-hijri-event">—</span></div>
+        </div>
+        <svg class="hero-orn" viewBox="0 0 100 100"><path d="M20 80 Q20 30 50 28 Q80 30 80 80 Z M45 28 L50 12 L55 28 M20 80 H80" stroke="#fff" stroke-width="3" fill="none"/></svg>
+      </div>
+
+      <!-- V241-D3 (user request): two small tiles under the Next Prayer
+           widget — Qibla direction (live bearing) and Mosques nearby —
+           with real padding. They replace Qibla/Mosques in the bottom nav,
+           which the user swapped for Tasbih and Dua (V241-D4). -->
+      <div class="quick-row">
+        <button type="button" class="quick-tile" id="tile-qibla-quick">
+          <span class="qt-ic" data-icon="compass"></span>
+          <span class="qt-txt"><b>Qibla</b><small id="qt-qibla-sub">—</small></span>
+        </button>
+        <button type="button" class="quick-tile" id="tile-mosques-quick">
+          <span class="qt-ic" data-icon="pin"></span>
+          <span class="qt-txt"><b>Mosques nearby</b><small>Find the nearest prayer hall</small></span>
+        </button>
+      </div>
+
+      <div class="card" id="prayer-card">
+        <h3>Today's Prayer Times <span class="badge" id="method-badge">MWL</span></h3>
+        <div id="prayer-list"></div>
+        <div class="hint center mt8">Manage alarms in <b>Settings → Prayer Alarms</b></div>
+        <div class="hl-note" id="hl-home-note"></div>
+      </div>
+
+      <!-- prohibited: ONLY while a window is active -->
+      <div class="card" id="prohibited-card">
+        <h3><span data-icon="ban"></span> Prohibited prayer time right now</h3>
+        <div class="pt-times" id="pt-times"></div>
+        <div class="pt-why" id="pt-why"></div>
+        <div class="hint mt8" id="prohibited-summary"></div>
+      </div>
+
+      <div class="card daily-card" id="verse-card">
+        <div class="d-type"><span data-icon="book"></span> Verse of the Day</div>
+        <div class="d-ar" id="verse-ar"></div>
+        <div class="d-en" id="verse-en"></div>
+        <div class="d-src" id="verse-src"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn-small" id="verse-play" style="flex:1"><span data-icon="volume"></span> Listen</button>
+          <button class="btn-small" id="verse-next" style="flex:1"><span data-icon="refresh"></span> Another</button>
+        </div>
+        <div class="hint mt8">For understanding and application, please consult your local Imam or a qualified scholar.</div>
+      </div>
+
+      <div class="card daily-card" id="hadith-card">
+        <div class="d-type"><span data-icon="scroll"></span> Hadith of the Day</div>
+        <!-- v3.2 (user report 4): the Arabic text of the hadith, like the
+             verse card — always shown, always listenable. -->
+        <div class="d-ar" id="hadith-ar" dir="rtl" style="display:none"></div>
+        <div class="d-en" id="hadith-en"></div>
+        <!-- V238-B2 ("in hadith you are giving big arabic thing but while
+             explaining just explaining a line"): the translation alone was
+             one sentence against a full Arabic text. Every hadith now
+             carries a real explanation — plain-English meaning and a
+             takeaway derived from the narration itself. -->
+        <div class="d-exp" id="hadith-exp" style="display:none"></div>
+        <div class="d-src" id="hadith-src"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn-small" id="hadith-play" style="flex:1"><span data-icon="volume"></span> Listen</button>
+          <button class="btn-small" id="hadith-next" style="flex:1"><span data-icon="refresh"></span> Another</button>
+        </div>
+        <div class="hint mt8">Hadith narrations can carry different gradings and contexts — please verify with your local Imam or a qualified scholar before acting.</div>
+      </div>
+
+      <!-- V241-D4: the tasbih/dua home tiles are GONE — they moved into the
+           bottom nav bar (the user's request). The wide home-tile style is
+           still used by the "Read Full Quran" tile on the Quran page. -->
+
+      <div class="card" id="event-card">
+        <h3><span data-icon="calendar"></span> Upcoming Islamic Events</h3>
+        <div class="hint">Tap any event for its meaning, what to do, what to recite and references.</div>
+        <div id="events-list"></div>
+        <!-- v3.4.0: the Ramadan timetable opens as its own page (location-based
+             suhoor/iftar, duas, full month, download, auto year rollover). -->
+        <button class="btn-small" id="btn-ramadan-table" style="margin-top:10px"><span data-icon="calendar"></span> <b>Ramadan timetable</b></button>
+        <button class="btn-small" id="btn-zakat-calendar" style="margin-top:6px"><span data-icon="calendar"></span> <b>Zakat calendar &amp; calculator</b></button>
+        <button class="btn-small" id="btn-mosques-home" style="margin-top:6px"><span data-icon="pin"></span> <b>Mosques nearby</b></button>
+      </div>
+
+      <div class="card">
+        <h3>About today's content</h3>
+        <p class="hint"><b>Verse of the Day</b> — Quran, Uthmani script with Saheeh International translation, stored fully offline.</p>
+        <p class="hint"><b>Hadith of the Day</b> — Sahih al-Bukhari, Sahih Muslim and graded collections (references shown with each hadith).</p>
+        <p class="hint"><b>Prayer times</b> — calculated on-device with exact astronomical algorithms (same as AlAdhan). Fully offline.</p>
+        <p class="hint">For your mosque's exact adhan schedule and local rulings, please consult your local imam.</p>
+      </div>
+    </section>
+
+    <!-- ============ QIBLA ============ -->
+    <section class="page" id="page-qibla">
+      <!-- v3.3.0: non-blocking location card — the Qibla page is never a dead
+           end again. Shown only while no location is saved. -->
+      <div class="card" id="q-loc-card" style="display:none">
+        <h3><span data-icon="pin"></span> Set your location first</h3>
+        <div class="hint">The Qibla bearing is calculated from your exact position — one tap and the dial below starts working.</div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="sheet-btn" id="q-loc-gps" style="margin:0;flex:1">Use GPS now</button>
+          <button class="sheet-btn ghost" id="q-loc-city" style="margin:0;flex:1">Choose city</button>
+        </div>
+        <button class="sheet-btn ghost" id="q-loc-ip" style="margin-top:8px">Use approximate location (no GPS)</button>
+      </div>
+      <div class="card" id="q-refresh-card" style="display:none">
+        <h3><span data-icon="pin"></span> Is this still your location?</h3>
+        <div class="hint" id="q-refresh-sub">—</div>
+        <button class="sheet-btn" id="btn-q-loc-refresh" style="margin-top:12px">Update location</button>
+        <div class="hint mt8">Moved to another city or country? Update once — the Qibla direction, prayer times and nearby mosques follow your new position.</div>
+      </div>
+      <div class="card">
+        <h3><span data-icon="compass"></span> Qibla Direction</h3>
+        <div id="compass-wrap"><svg id="qibla-svg" viewBox="0 0 300 300" role="img" aria-label="Qibla compass dial"></svg></div>
+        <div id="qibla-status">
+          <div class="qs-big" id="qs-big">Hold your phone flat &amp; rotate</div>
+          <div class="qs-sub">Makkah is <b id="qs-bearing">—</b> from you</div>
+      
+          <div class="qs-cal" id="qs-cal"></div>
+          <div class="qs-sub" id="qs-sun"></div>
+        </div>
+        <div id="bearing-info">
+          <div class="bi"><b id="bi-bear">—</b><span>Qibla bearing from North</span></div>
+          <div class="bi"><b id="bi-dist">—</b><span>Distance to the Kaaba</span></div>
+        </div>
+        <hr class="sep">
+        <!-- v3.3.4: compass calibration — every phone's magnetometer is a
+             little different (and some are mirrored or biased). The research
+             is clear that a manual correction against a trusted reference is
+             how the accurate Qibla apps handle it. -->
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="btn-small" id="btn-compass-cal">Calibrate compass</button>
+          <span class="hint" id="qs-cal-state" style="flex:1;min-width:120px"></span>
+        </div>
+        <div class="hint"><b>Tip:</b> keep the phone away from metal &amp; magnets and wave it in a figure-8 once to calibrate. The compass corrects for magnetic declination (true north).</div>
+      </div>
+      <!-- v1.1: the "update location" reminder — always visible once a
+           location is saved. Its button opens the SAME Location sheet as the
+           header pin (GPS or city); a new fix re-aims the dial. -->
+      
+    </section>
+
+    <!-- ============ QURAN ============ -->
+    <section class="page" id="page-quran">
+      <div class="card">
+        <h3><span data-icon="book"></span> Holy Quran</h3>
+        <!-- v2.22 (user request: "in quran section under read above quran
+             give option to read full quran like a tile or button"): the
+             FULL QURAN reader tile — turns pages like a real mushaf,
+             juzu + page + surah navigation, bookmarks that resume, and the
+             reading settings behind one small gear icon. -->
+        <button type="button" class="home-tile" id="tile-fullquran" style="width:100%">
+          <span class="ht-ic" data-icon="scroll"></span>
+          <span class="ht-txt"><b>Read Full Quran</b><small>604-page mushaf · turn pages by swiping · juzu &amp; page navigation · bookmark where you stop</small></span>
+          <span class="ht-go" data-icon="chevL"></span>
+        </button>
+        <!-- v1.1: SEARCH — surah names, the translation text or the Arabic
+             text. A result opens the surah at the matching verse. -->
+        <div class="q-search" id="q-search-block">
+          <div class="q-search-box"><span class="qsi" data-icon="search"></span><input type="search" id="q-search" placeholder="Search the Quran…" autocomplete="off" aria-label="Search the Quran" data-enterkey="search"></div>
+          <div class="q-scopes" id="q-scopes">
+            <button class="q-scope on" data-scope="surah">Surah</button>
+            <button class="q-scope" data-scope="tr">Translation</button>
+            <button class="q-scope" data-scope="ar">Arabic</button>
+          </div>
+          <div id="q-search-results"></div>
+        </div>
+        <!-- v1.1: one surah row — previous · picker · next -->
+        <div class="q-surah-row">
+          <button class="qnav" id="q-prev" aria-label="Previous surah"><span data-icon="chevL"></span></button>
+          <select id="q-surah" data-title="Surah" aria-label="Surah"></select>
+          <button class="qnav" id="q-next" aria-label="Next surah"><span class="flip" data-icon="chevL"></span></button>
+        </div>
+        <button class="q-bigplay" id="q-play"><span data-icon="play"></span> <b>Play Surah</b></button>
+        <!-- v1.1: the reciter / listen-mode / translation / reading-view
+             choices, grouped into two foldable sections instead of a stack
+             of five dropdown lines. The summary shows the current choices;
+             tap the row to change them. -->
+        <div class="q-sec" id="q-sec-listen">
+          <button type="button" class="q-sec-head" id="q-sec-listen-head" aria-expanded="false">
+            <span class="q-sec-name"><span data-icon="volume"></span>Listen</span>
+            <span class="q-sec-sum" id="q-sum-listen">—</span>
+            <span class="q-sec-chev"><span data-icon="chevL"></span></span>
+          </button>
+          <div class="q-sec-body">
+            <label class="q-lab" for="q-reciter">Reciter</label>
+            <select id="q-reciter" data-title="Reciter — voice language"></select>
+<label class="q-lab" for="q-mode">Translation voice</label>
+            <select id="q-mode" data-title="Translation voice">
+              <option value="ar">Arabic only</option>
+              <option value="ar_en">Arabic, then English voice</option>
+              <option value="ar_ur">Arabic, then Urdu voice</option>
+              <option value="ar_fr">Arabic, then Français voice</option>
+              <option value="ar_tr">Arabic, then Türkçe voice</option>
+              <option value="ar_uz">Arabic, then Oʻzbekcha voice</option>
+              <option value="ar_zh">Arabic, then 中文 voice</option>
+              <option value="ar_ru">Arabic, then Русский voice</option>
+            </select>
+            <div class="hint" style="margin:6px 0 2px">The translation VOICE follows this choice (English, Urdu, Français, Türkçe, Oʻzbekcha, 中文). The reciter above always reads the Arabic.</div>
+          </div>
+        </div>
+        <div class="q-sec" id="q-sec-read">
+          <button type="button" class="q-sec-head" id="q-sec-read-head" aria-expanded="false">
+            <span class="q-sec-name"><span data-icon="scroll"></span>Read</span>
+            <span class="q-sec-sum" id="q-sum-read">—</span>
+            <span class="q-sec-chev"><span data-icon="chevL"></span></span>
+          </button>
+          <div class="q-sec-body">
+            <label class="q-lab" for="q-trans">Translation</label>
+            <select id="q-trans" data-title="Translation">
+              <option value="en">Saheeh International</option>
+              <option value="ur">Fateh M. Jalandhry (اردو)</option>
+              <option value="hk">Hilali &amp; Khan</option>
+              <option value="fr">Français — Hamidullah</option>
+              <option value="tr">Türkçe — Diyanet</option>
+              <option value="zh">中文 — Ma Jian</option>
+              <option value="uz">Oʻzbekcha — Muhammad Sodik</option>
+              <option value="off">No translation</option>
+            </select>
+            <!-- v2.28 (user report: "increasing and decreasing the font is
+                 not in the quran"): the Arabic text size, shared with the
+                 full mushaf reader — one setting everywhere. -->
+            <label class="q-lab" for="q-size">Arabic text size <span data-qscale-label style="font-weight:800;color:var(--accent)">100%</span></label>
+            <div id="q-size" style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="qsize-btn minus" aria-label="Smaller Arabic text">A−</button>
+              <span class="hint" style="flex:1">The Arabic grows and shrinks here AND in the full Quran reader — one size everywhere.</span>
+              <button type="button" class="qsize-btn plus" aria-label="Bigger Arabic text">A+</button>
+            </div>
+<label class="q-lab" for="q-view">Reading view</label>
+            <select id="q-view" data-title="Reading mode">
+              <option value="ar">Arabic only (mushaf)</option>
+              <option value="both">Arabic + Translation</option>
+              <option value="tr">Translation only</option>
+            </select>
+            <!-- v3.2 R2 (user request): the QURAN FONT picker — 6 real
+                 script options, every Arabic surface follows it -->
+            <label class="q-lab" for="q-font">Arabic script</label>
+            <select id="q-font" data-title="Arabic script (Quran font)">
+              <option value="amiri">Amiri Quran (classic Naskh)</option>
+              <option value="qpchafs">QPC Hafs — Madani Mushaf (official)</option>
+              <option value="digitalkhatt">Digital Khatt — Old Madina</option>
+              <option value="kfgqpcnastaleeq">KFGQPC Nastaleeq (Indo-Pak style)</option>
+              <option value="indopaknastaleeq">IndoPak Nastaleeq (QUL)</option>
+              <option value="amiri_plain">Amiri (simple Naskh)</option>
+            </select>
+          </div>
+        </div>
+        <div class="hint mt8">Uthmani text (Tanzil, via alquran.cloud) is fully offline. Translations: Saheeh International, Fateh Muhammad Jalandhry, Hilali &amp; Khan. Recitation + translation voices stream from the Islamic Network.</div>
+        <!-- v2.20 (user request): "add section called learn how to read
+             quran and add basics with voice over" — parents & kids. -->
+      </div>
+      <div id="quran-body"></div>
+    </section>
+
+    <!-- ============ v2.22: FULL QURAN — the 604-page mushaf reader ============ -->
+    <section class="page" id="page-fullquran" data-title="Full Quran">
+      <!-- v2.25 (user: "i want quran FULL PAGE not in a box — no borders
+           and no box, like a proper quran with pages"): a floating strip
+           pinned at the top carries every control (back · title/juzu ·
+           bookmark · settings · Learn · Resume); EVERYTHING below is the
+           mushaf page itself, edge to edge. No card, no border, no box. -->
+      <div class="fq-strip" id="fq-strip">
+        <button type="button" class="fq-chip" id="fq-back" aria-label="Back to Quran"><span data-icon="chevL"></span></button>
+        <div class="fq-strip-title"><b id="fq-strip-main">Full Quran</b><small id="fq-juzu-label">Juzu 1 · page 1 / 604</small></div>
+        <button type="button" class="fq-chip" id="fq-bookmark" aria-label="Bookmark this page"></button>
+        <button type="button" class="fq-chip" id="fq-gear" aria-label="Reading settings"><span data-icon="gear"></span></button>
+        <button type="button" class="fq-chip fq-chip-learn" id="fq-learn" aria-label="Learn to read the Quran"><span data-icon="book"></span><span class="fq-chip-lbl">Learn</span></button>
+        <button type="button" class="fq-chip fq-chip-resume" id="fq-resume" aria-label="Resume from my bookmark"><span data-icon="pin"></span><span class="fq-chip-lbl">Resume</span></button>
+      </div>
+      <!-- The stage reserves the strip's exact measured height, so the
+           floating strip can NEVER overlap the mushaf page (the v2.23
+           bug: absolute-positioned controls over free-flow content). -->
+      <div class="fq-stage" id="fq-stage">
+        <div id="fq-pages" class="fq-pages"></div>
+        <button type="button" class="fq-arrow fq-arrow-prev" id="fq-prev" aria-label="Previous page"><span data-icon="chevL"></span></button>
+        <button type="button" class="fq-arrow fq-arrow-next" id="fq-next" aria-label="Next page"><span data-icon="chevR"></span></button>
+        <div class="fq-pnum" id="fq-page-num">1 / 604</div>
+      </div>
+    </section>
+
+    <!-- ============ TASBIH (v2.20: user request — "when I click tasbih
+         this page should be similar with beautiful") ============ -->
+    <section class="page" id="page-tasbih">
+      <div id="tasbih-body"></div>
+    </section>
+
+    <!-- ============ DUAS (v2.20: user request — all prophets' duas,
+         the Prophet ﷺ FIRST, khulafa-e-rashideen, sahaba) ============ -->
+    <section class="page" id="page-duas">
+      <div id="duas-body"></div>
+    </section>
+
+    <!-- ============ LEARN TO READ (v2.20) ============ -->
+    <section class="page" id="page-learn" data-title="Learn to Read">
+      <!-- V241-D8 (user report: "no back button to the Full Quran page"):
+        the Learn page opens from the reader's strip — now it carries the
+        same sub-head back chip every sub-page uses. -->
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="fullquran" aria-label="Back to the Full Quran"><span data-icon="chevL"></span></button><div class="sub-title">Learn to Read</div></div>
+      <div id="learn-body"></div>
+    </section>
+
+    <!-- ============ MOSQUES ============ -->
+    <section class="page" id="page-mosques">
+      <div class="card">
+        <h3><span data-icon="pin"></span> Mosques Nearby</h3>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <div class="hint" id="mosque-status" style="flex:1;min-width:0">Getting your location…</div>
+          <!-- v3.3.10: LIST ↔ MAP toggle — the map draws every mosque pin
+               around your location on real OpenStreetMap tiles -->
+          <button class="btn-small" id="btn-mosque-view"><span data-icon="map"></span> <b>Map</b></button>
+        </div>
+        <div class="q-search-box" style="margin:0 0 8px"><span class="qsi" data-icon="search"></span><input type="search" id="mosque-filter" placeholder="Filter mosques by name or area…" autocomplete="off" aria-label="Filter mosques"></div>
+        <div class="mt8" id="mosque-list"></div>
+        <div id="mosque-map" style="display:none"></div>
+        <div class="hint mt8">Data © OpenStreetMap. Tapping a mosque opens it directly in your maps app.</div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS (v1.1: a hub — every category opens its own page) ============ -->
+    <section class="page" id="page-settings">
+      <!-- system-permission notices — each shown only while that permission is off -->
+      <div id="perm-rows">
+        <div class="set-row" id="exact-alarm-row" style="display:none">
+          <div class="s-ic" data-icon="bell"></div>
+          <div class="s-info"><div class="s-title">Exact alarms are off</div><div class="s-sub">Adhan may ring a few minutes late — tap to allow</div></div>
+          <button class="btn-small" id="btn-exact-alarm">Allow</button>
+        </div>
+        <div class="set-row" id="batt-optim-row" style="display:none">
+          <div class="s-ic" data-icon="battery"></div>
+          <div class="s-info"><div class="s-title">Make alarms 100% reliable</div><div class="s-sub">Some phones pause background alarms — one-time fix</div></div>
+          <button class="btn-small" id="btn-batt-optim">Allow</button>
+        </div>
+        <div class="set-row" id="notif-perm-row" style="display:none">
+          <div class="s-ic" data-icon="bell"></div>
+          <div class="s-info"><div class="s-title">Notifications are off</div><div class="s-sub">Adhan alarms ring, but no alarm banner shows — tap to allow</div></div>
+          <button class="btn-small" id="btn-notif-perm">Allow</button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <h4>All settings</h4>
+        <!-- v1.2: Settings search — filters the eight category rows live -->
+        <div class="q-search-box" style="margin:2px 0 10px">
+          <span class="qsi" data-icon="search"></span>
+          <input type="search" id="hub-search" placeholder="Search settings (alarm, theme, widget…)" autocomplete="off" aria-label="Search settings">
+        </div>
+        <div class="hint" id="hub-search-none" style="display:none;padding:8px 0 12px">Nothing matches — try: alarm · adhan · theme · widget · method · location · battery · reset</div>
+        <div class="set-row hubrow" id="row-alarms" data-hub-row data-sub="alarms" role="button" tabindex="0">
+          <div class="s-ic" data-icon="alarm"></div>
+          <div class="s-info"><div class="s-title">Prayer alarms</div><div class="s-sub" id="hub-alarms-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <!-- v2.13: the app language row — one tap, whole-UI re-render -->
+        <div class="set-row hubrow" id="row-lang" role="button" tabindex="0">
+          <div class="s-ic" data-icon="globe"></div>
+          <div class="s-info"><div class="s-title">Select language</div><div class="s-sub" id="hub-lang-sub">English</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="set-row hubrow" id="row-times" data-hub-row data-sub="times" role="button" tabindex="0">
+          <div class="s-ic" data-icon="calc"></div>
+          <div class="s-info"><div class="s-title">Prayer times</div><div class="s-sub" id="hub-times-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="set-row hubrow" id="row-location" data-hub-row data-sub="location" role="button" tabindex="0">
+          <div class="s-ic" data-icon="pin"></div>
+          <div class="s-info"><div class="s-title">Location</div><div class="s-sub" id="hub-location-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="set-row hubrow" id="row-appearance" data-hub-row data-sub="appearance" role="button" tabindex="0">
+          <div class="s-ic" data-icon="sun"></div>
+          <div class="s-info"><div class="s-title">Appearance</div><div class="s-sub" id="hub-appearance-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="set-row hubrow" id="row-widgets" data-hub-row data-sub="widgets" role="button" tabindex="0">
+          <div class="s-ic" data-icon="widget"></div>
+          <div class="s-info"><div class="s-title">Home screen widgets</div><div class="s-sub" id="hub-widgets-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="set-row hubrow" id="row-data" data-hub-row data-sub="data" role="button" tabindex="0">
+          <div class="s-ic" data-icon="storage"></div>
+          <div class="s-info"><div class="s-title">Data &amp; storage</div><div class="s-sub" id="hub-data-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="set-row hubrow" id="row-zakat" data-hub-row data-sub="zakat" role="button" tabindex="0">
+          <div class="s-ic" data-icon="calendar"></div>
+          <div class="s-info"><div class="s-title">Zakat calculator</div><div class="s-sub" id="hub-zakat-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="set-row hubrow" id="row-battery" data-hub-row data-sub="battery" role="button" tabindex="0">
+          <div class="s-ic" data-icon="battery"></div>
+          <div class="s-info"><div class="s-title">Battery &amp; usage</div><div class="s-sub" id="hub-battery-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="set-row hubrow" id="row-about" data-hub-row data-sub="about" role="button" tabindex="0">
+          <div class="s-ic" data-icon="heart"></div>
+          <div class="s-info"><div class="s-title">About &amp; legal</div><div class="s-sub" id="hub-about-sub">—</div></div>
+          <span class="s-chev"><span data-icon="chevL"></span></span>
+        </div>
+      </div>
+
+      <!-- v1.1: the Legal & Transparency footer — real rows, visible arrows -->
+      <div class="card" id="hub-legal">
+        <h3>Legal &amp; Transparency</h3>
+        <div class="legal-row" data-legal="terms" role="button" tabindex="0">
+          <div class="lr-ic" data-icon="doc"></div>
+          <div class="lr-info"><div class="lr-title">Terms of Use</div><div class="lr-sub">What the app is · third-party services · no warranty · liability</div></div>
+          <span class="lr-go"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="legal-row" data-legal="privacy" role="button" tabindex="0">
+          <div class="lr-ic" data-icon="doc"></div>
+          <div class="lr-info"><div class="lr-title">Privacy Policy</div><div class="lr-sub">What stays on your phone · permissions · your rights in your region</div></div>
+          <span class="lr-go"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="legal-row" data-legal="credits" role="button" tabindex="0">
+          <div class="lr-ic" data-icon="doc"></div>
+          <div class="lr-info"><div class="lr-title">Credits &amp; Data Sources</div><div class="lr-sub">OpenStreetMap · reciters · translations · fonts · licences</div></div>
+          <span class="lr-go"><span data-icon="chevL"></span></span>
+        </div>
+        <div class="legal-meta">Version <span data-app-version>—</span> · Last updated <span class="legal-updated">—</span></div>
+      </div>
+      <div style="height:10px"></div>
+    </section>
+
+    <!-- ========== Settings → Prayer alarms ========== -->
+    <section class="page" id="page-settings-alarms">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">Prayer Alarms</div></div>
+      <div class="set-group">
+        <h4>Alarms &amp; sounds</h4>
+        <div class="set-row">
+          <div class="s-ic" data-icon="alarm"></div>
+          <div class="s-info"><div class="s-title">Prayer alarms</div><div class="s-sub" id="alarms-on-sub">5 of 5 on</div></div>
+          <button class="btn-small" id="btn-open-alarms">Open</button>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="volume"></div>
+          <div class="s-info"><div class="s-title">Adhan sound</div><div class="s-sub" id="adhan-sub">Makkah</div></div>
+          <button class="btn-small" id="btn-adhan">Choose</button>
+        </div>
+        <!-- v2.0 (user report): the explanation/voice settings live HERE,
+             with the alarms — not in Appearance.
+             v3.2 (user reports 4+5+6): the explanation-language and
+             explanation-VOICE pickers are GONE — replaced by ONE truth:
+             the Quran voices below. Whoever you listen to the Quran in
+             (reciter + translation voice) reads the hadith & verse
+             meanings, the duas and the reference popups. -->
+        <h4 style="margin-top:14px">Voices — Quran, hadith &amp; duas</h4>
+        <div class="set-row">
+          <div class="s-ic" data-icon="volume"></div>
+          <div class="s-info"><div class="s-title">Reciter</div><div class="s-sub" id="set-reciter-sub">The Arabic voice — used everywhere: Quran, verse of the day, duas</div></div>
+          <select id="set-reciter-select" data-title="Reciter"></select>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="book"></div>
+          <div class="s-info"><div class="s-title">Translation voice</div><div class="s-sub" id="set-mode-sub">Arabic only, or Arabic then the translation voice — this voice also reads hadith &amp; duas</div></div>
+          <select id="set-mode-select" data-title="Translation voice"></select>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="globe"></div>
+          <div class="s-info"><div class="s-title">Select language</div><div class="s-sub" id="set-lang-sub">English</div></div>
+          <button class="btn-small" id="set-lang-open">Choose</button>
+        </div>
+        <!-- v2.10 (user request: only Arabic men's voices, no labels):
+             the picker lists the Arabic voices; the meaning languages are
+             auto-picked by the engine (male, own language). -->
+        <!-- v2.23 (user request: rename to "Arabic voices", with SECTIONS —
+             explanation voices + learn-to-read voices, the second shared
+             with the Learn page so both always show the same name). -->
+        <div class="set-row">
+          <div class="s-ic" data-icon="volume"></div>
+          <div class="s-info"><div class="s-title">Arabic voices · Explanation voices</div><div class="s-sub" id="voice-sub">The Arabic voice for hadith, duas &amp; verses</div></div>
+          <button class="btn-small" id="btn-voice">Choose</button>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="book"></div>
+          <div class="s-info"><div class="s-title">Arabic voices · Learn-to-read voices</div><div class="s-sub" id="set-learnvoice-sub">Who teaches the Learn-to-read page</div></div>
+          <button class="btn-small" id="btn-learnvoice">Choose</button>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="book"></div>
+          <div class="s-info"><div class="s-title">Reading translation</div><div class="s-sub" id="set-trans-sub">The translation shown beside the Arabic — its language is the reading language</div></div>
+          <select id="set-trans-select" data-title="Reading translation">
+            <option value="en">English — Saheeh International</option>
+            <option value="ur">Urdu — Fateh Muhammad Jalandhry</option>
+            <option value="hk">English — Hilali &amp; Khan</option>
+            <option value="fr">Français — Hamidullah</option>
+            <option value="tr">Türkçe — Diyanet</option>
+            <option value="zh">中文 — Ma Jian</option>
+            <option value="uz">Oʻzbekcha — Muhammad Sodik</option>
+            <option value="off">No translation</option>
+          </select>
+        </div>
+        <div class="hint" style="padding:6px 14px 2px">Changed here or on the Quran page — the same choice applies in both places and everywhere voices are used.</div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="clock"></div>
+          <div class="s-info"><div class="s-title">Pre-prayer reminder</div><div class="s-sub" id="remind-sub">Off</div></div>
+          <select id="remind-select" data-title="Pre-prayer reminder">
+            <option value="0">Off</option>
+            <option value="5">5 minutes before</option>
+            <option value="10">10 minutes before</option>
+            <option value="15">15 minutes before</option>
+          </select>
+        </div>
+        <!-- v2.23 (user request): the DHIKR reminder — OFF by default; when
+             ON, a gentle notification comes this many minutes after each
+             prayer. Notification-only: it never pauses or stops recitation,
+             khutbah or any other playback. -->
+        <div class="set-row">
+          <div class="s-ic" data-icon="hands"></div>
+          <div class="s-info"><div class="s-title">Dhikr reminder after prayer</div><div class="s-sub" id="dhikr-sub">Off</div></div>
+          <select id="dhikr-select" data-title="Dhikr reminder">
+            <option value="0">Off</option>
+            <option value="5">5 minutes after</option>
+            <option value="10">10 minutes after</option>
+            <option value="15">15 minutes after</option>
+            <option value="30">30 minutes after</option>
+            <option value="60">1 hour after</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="play"></div>
+          <div class="s-info"><div class="s-title">Test alarm now</div><div class="s-sub">See how it looks &amp; sounds</div></div>
+          <button class="btn-small" id="btn-test-alarm">Test</button>
+        </div>
+      </div>
+      <div class="set-group">
+        <h4>After prayer &amp; Friday</h4>
+        <div class="set-row">
+          <div class="s-ic" data-icon="heart"></div>
+          <div class="s-info"><div class="s-title">After-salah reminder</div><div class="s-sub" id="bayan-sub">Off</div></div>
+          <select id="bayan-select" data-title="After-salah reminder">
+            <option value="0">Off</option>
+            <option value="5">After 5 minutes</option>
+            <option value="10">After 10 minutes</option>
+            <option value="15">After 15 minutes</option>
+            <option value="20">After 20 minutes</option>
+            <option value="30">After 30 minutes</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="play"></div>
+          <div class="s-info"><div class="s-title">Reminder lecture</div><div class="s-sub" id="bayan-audio-sub">Importance of Salah</div></div>
+          <button class="btn-small" id="btn-bayan">Choose</button>
+        </div>
+        <!-- v3.4.0: the KHUTBAH picker — keep one khutbah READY; the Friday
+             banner's play button plays it. -->
+        <div class="set-row">
+          <div class="s-ic" data-icon="book"></div>
+          <div class="s-info"><div class="s-title">Friday khutbah</div><div class="s-sub" id="khutbah-sub">Choose the khutbah for Jumu'ah</div></div>
+          <button class="btn-small" id="btn-khutbah-settings">Choose</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== Settings → Prayer times ========== -->
+    <section class="page" id="page-settings-times">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">Prayer Times</div></div>
+      <div class="set-group">
+        <h4>Calculation</h4>
+        <div class="set-row">
+          <div class="s-ic" data-icon="calc"></div>
+          <div class="s-info"><div class="s-title">Calculation method</div><div class="s-sub" id="method-sub">MWL</div></div>
+          <select id="method-select" data-title="Calculation method"></select>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="scale"></div>
+          <div class="s-info"><div class="s-title">Asr juristic method</div><div class="s-sub">Standard vs Hanafi</div></div>
+          <select id="asr-select" data-title="Asr method">
+            <option value="standard">Standard (Shafi'i, Maliki, Hanbali)</option>
+            <option value="hanafi">Hanafi</option>
+          </select>
+        </div>
+      </div>
+      <!-- v1.1: the high-latitude rule is chosen AUTOMATICALLY from the
+           location (no manual dropdown — nobody should have to know what
+           "seventh of the night" means). This card only explains it. -->
+      <div class="card" id="hl-card">
+        <h3><span data-icon="sun"></span> High-latitude rule</h3>
+        <div class="hl-rule"><span class="badge">AUTOMATIC</span><b id="hl-rule-name">—</b></div>
+        <p class="hint" id="hl-note">—</p>
+      </div>
+      <div class="set-group">
+        <h4>Prayer-time knowledge</h4>
+        <div class="set-row">
+          <div class="s-ic" data-icon="ban"></div>
+          <div class="s-info"><div class="s-title">Prohibited prayer times</div><div class="s-sub">The 3 windows &amp; why, at your location</div></div>
+          <button class="btn-small" id="btn-prohibited-info">View</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== Settings → Location ========== -->
+    <section class="page" id="page-settings-location">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">Location</div></div>
+      <div class="set-group">
+        <h4>Location</h4>
+        <div class="set-row">
+          <div class="s-ic" data-icon="pin"></div>
+          <div class="s-info"><div class="s-title">Current location</div><div class="s-sub" id="loc-sub">detecting…</div></div>
+          <button class="btn-small" id="btn-loc-refresh">Update</button>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="city"></div>
+          <div class="s-info"><div class="s-title">Manual city</div><div class="s-sub">Choose instead of GPS</div></div>
+          <button class="btn-small" id="btn-city">Set city</button>
+        </div>
+      </div>
+      <div class="hint" style="padding:0 4px">Prayer times, the Qibla direction and nearby mosques are all calculated from this location. It is stored on your phone only.</div>
+    </section>
+
+    <!-- ========== Settings → Appearance ========== -->
+    <section class="page" id="page-settings-appearance">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">Appearance</div></div>
+      <div class="set-group">
+        <h4>Theme</h4>
+        <div class="set-row" style="display:block">
+          <div class="theme-grid" id="theme-grid"></div>
+          <div class="row mt16" style="display:flex;align-items:center;gap:12px">
+            <div class="s-info" style="flex:1"><div class="s-title">Mode</div><div class="s-sub">Light / Dark / AMOLED — lives inside the theme, never a separate control</div></div>
+            <select id="mode-select" data-title="Appearance mode">
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="amoled">AMOLED black</option>
+            </select>
+          </div>
+          <!-- v2.15: the five-theme guide line under the grid (the spec's
+               feel table) — generated with the buildThemeGrid call. -->
+          <div class="hint" id="theme-guide" style="padding:8px 2px 0"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== Settings → Home screen widgets ========== -->
+    <section class="page" id="page-settings-widgets">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">Home Screen Widgets</div></div>
+      <div class="set-group">
+        <h4>Widgets</h4>
+        <!-- v3.5.0: the widget gate — a widget appears in the launcher's
+             picker only after it is turned on here (its receiver component
+             is enabled), so nothing runs unless the user asked for it. -->
+        <div class="set-row">
+          <div class="s-ic" data-icon="clock"></div>
+          <div class="s-info"><div class="s-title">Namaz — next prayer</div><div class="s-sub">The next prayer big and bold, a live countdown, and all 5 times with iqamah under it</div></div>
+          <select id="widget-select" data-title="Namaz widget">
+            <option value="0">Off</option>
+            <option value="1">On</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="clock"></div>
+          <div class="s-info"><div class="s-title">Times &amp; Quran — main widget</div><div class="s-sub">Next prayer countdown + all 5 times (Fajr to Isha) + a Quran row with ‹ › and play/pause — everything in one</div></div>
+          <select id="widget-times-select" data-title="Times &amp; Quran widget">
+            <option value="0">Off</option>
+            <option value="1">On</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <div class="s-ic" data-icon="book"></div>
+          <div class="s-info"><div class="s-title">Quran Player</div><div class="s-sub">Play/pause, ‹ › surah steps, the verse text as it plays, and a search button</div></div>
+          <select id="widget-quran-select" data-title="Quran Player widget">
+            <option value="0">Off</option>
+            <option value="1">On</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span data-icon="widget"></span> Add a widget to your home screen</h3>
+        <ol class="hint widget-steps">
+          <li>Touch and hold an empty area of your home screen.</li>
+          <li>Tap <b>Widgets</b>, find <b>Muslim Prayers</b> and drag the widget out.</li>
+          <li>Three widgets in your launcher: <b>Namaz</b> (the next prayer + countdown + all 5 times), <b>Times &amp; Quran</b> (the big one — all 5 times, the next prayer, and a Quran row with ‹ › and play/pause) and <b>Quran Player</b>.</li>
+        </ol>
+        <div class="hint">Each widget refreshes itself at every prayer time — the app does not run in the background for it. The Quran widget plays the surah it shows; <b>Read</b> opens the app on that surah. The ‹ › arrows step through all 114 surahs — keep tapping as much as you like.</div>
+      </div>
+    </section>
+
+    <!-- ========== Settings → Data & storage ========== -->
+    <section class="page" id="page-settings-data">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">Data &amp; Storage</div></div>
+      <div class="set-group">
+        <h4>Playback</h4>
+        <!-- v3.3.10: Opera-style background-playback toggle — ON by default
+             (Quran keeps playing minimized / screen off, with the media
+             notification); OFF pauses the moment the app is hidden. -->
+        <div class="set-row">
+          <div class="s-ic" data-icon="book"></div>
+          <div class="s-info"><div class="s-title">Background play button</div><div class="s-sub" id="q-bg-sub">Keeps the player playing while minimized &amp; screen off</div></div>
+          <select id="q-bg-select" data-title="Background play button">
+            <option value="1">On</option>
+            <option value="0">Off</option>
+          </select>
+        </div>
+      </div>
+      <div class="set-group">
+        <h4>Reset</h4>
+        <div class="set-row">
+          <div class="s-ic" data-icon="trash"></div>
+          <div class="s-info"><div class="s-title">Reset app data</div><div class="s-sub">Clears everything — like a fresh install</div></div>
+          <button class="btn-small" id="btn-reset">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== Settings → Battery & usage ========== -->
+    <section class="page" id="page-settings-zakat">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">Zakat Calculator</div></div>
+      <div id="zakat-body"></div>
+    </section>
+
+    <section class="page" id="page-settings-battery">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">Battery &amp; Usage</div></div>
+      <div class="set-group">
+        <h4>Battery</h4>
+        <div class="card" id="battery-card" style="margin:0">
+          <div class="batt-row">
+            <div class="b-icon" id="batt-icon">🔋</div>
+            <div class="b-main">
+              <div class="b-pct" id="batt-pct">—</div>
+              <div class="hint" id="batt-sub">measuring…</div>
+            </div>
+          </div>
+          <div class="batt-stat-grid">
+            <div class="bs"><b id="batt-wake">—</b><span>smart wake-ups per day</span></div>
+            <div class="bs"><b id="batt-alarms">—</b><span>active alarms scheduled</span></div>
+            <div class="bs"><b id="batt-sess">—</b><span>app opens since install</span></div>
+            <div class="bs"><b id="batt-est">—</b><span>est. battery use / day</span></div>
+          </div>
+          <div class="hint mt8">The app never polls in the background — it schedules exact alarms and wakes the device only at each prayer time.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== Settings → About & legal ========== -->
+    <section class="page" id="page-settings-about">
+      <div class="sub-head"><button type="button" class="hbtn sub-back" data-back="settings" aria-label="Back to Settings"><span data-icon="chevL"></span></button><div class="sub-title">About &amp; Legal</div></div>
+      <div class="set-group">
+        <h4>About</h4>
+        <div class="card" style="margin:0">
+          <p class="hint">✨ <b>Muslim Prayers</b> — prayer times, Qibla, full Quran (offline text), mosques, full-length adhan alarms (offline audio).</p>
+          <p class="hint">🤲 <b>No ads · No tracking · No data collected</b> — a non-commercial project built as ṣadaqah jāriyah, from the ummah for the ummah. Free forever; nobody profits from your use.</p>
+          <p class="hint"><b>Sources:</b> Quran — Uthmani text + Saheeh International English (offline). Mosque data — © OpenStreetMap contributors. Recitations — Islamic Network CDN. Full credits below.</p>
+          <p class="hint">🤝 <b>Please consult your local imam</b> about your mosque's adhan times and local conventions — calculated times are approximations.</p>
+          <p class="hint center" style="margin-top:10px">Version <span data-app-version>—</span></p>
+        </div>
+      </div>
+      <div class="set-group">
+        <h4>Legal &amp; Transparency</h4>
+        <div class="card" id="legal-card" style="margin:0">
+          <div class="legal-row" id="lg-terms" data-legal="terms" role="button" tabindex="0">
+            <div class="lr-ic" data-icon="doc"></div>
+            <div class="lr-info"><div class="lr-title">Terms of Use</div><div class="lr-sub">What the app is · third-party services · no warranty · liability</div></div>
+            <span class="lr-go"><span data-icon="chevL"></span></span>
+          </div>
+          <div class="legal-row" id="lg-privacy" data-legal="privacy" role="button" tabindex="0">
+            <div class="lr-ic" data-icon="doc"></div>
+            <div class="lr-info"><div class="lr-title">Privacy Policy</div><div class="lr-sub">What stays on your phone · permissions · your rights in your region</div></div>
+            <span class="lr-go"><span data-icon="chevL"></span></span>
+          </div>
+          <div class="legal-row" id="lg-credits" data-legal="credits" role="button" tabindex="0">
+            <div class="lr-ic" data-icon="doc"></div>
+            <div class="lr-info"><div class="lr-title">Credits &amp; Data Sources</div><div class="lr-sub">OpenStreetMap · reciters · translations · fonts · licences</div></div>
+            <span class="lr-go"><span data-icon="chevL"></span></span>
+          </div>
+          <div class="legal-meta">Version <span data-app-version>—</span> · Last updated <span id="legal-updated">—</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- v3.3.3: persistent Quran mini player — visible on EVERY page while
+       recitation is active (playing or paused), so leaving the Quran page
+       or returning from the background always leaves you with controls -->
+  <!-- v2.15: the aurora mesh — three accent-tinted blooms behind the app.
+       Inserted FIRST so every page paints above it (pages are z-index 1). -->
+  <div class="zipp-mesh" id="zipp-mesh" aria-hidden="true"></div>
+  <div id="q-mini">
+    <div class="qm-body">
+      <div class="qm-ic"><span data-icon="book"></span></div>
+      <div class="qm-info" id="qm-info"><b id="qm-title"></b><span id="qm-sub"></span></div>
+      <button class="qm-toggle" id="qm-toggle" aria-label="Pause or resume recitation"></button>
+      <!-- v3.3.10: the user could never remove the floating pill — an X
+           stops the recitation and hides it (like every music app's pill). -->
+      <button class="qm-close" id="qm-close" aria-label="Stop and close the player"><span data-icon="x"></span></button>
+    </div>
+  </div>
+
+
+  <!-- alarms sheet (opened from Settings) -->
+  <div id="sheet-veil"></div>
+  <div id="sheet">
+    <header>
+      <div class="sh-title" id="sheet-title">—<span class="sh-sub2" id="sheet-sub"></span></div>
+      <button class="hbtn" id="sheet-close" style="background:var(--card2);color:var(--muted)"><span data-icon="x"></span></button>
+    </header>
+    <div id="sheet-body"></div>
+  </div>
+
+    <nav>
+      <!-- V241-D4 (user request): the nav bar carries Tasbih and Dua now —
+           Qibla and Mosques live on the Home quick tiles under the Next
+           Prayer widget (V241-D3), still one tap away. -->
+      <button data-page="home" class="active"><span class="tab-ic" data-icon="mosque"></span>Prayer</button>
+      <button data-page="tasbih"><span class="tab-ic" data-icon="beads"></span>Tasbih</button>
+      <button data-page="quran"><span class="tab-ic" data-icon="book"></span>Quran</button>
+      <button data-page="duas"><span class="tab-ic" data-icon="hands"></span>Dua</button>
+      <button data-page="settings"><span class="tab-ic" data-icon="gear"></span>Settings</button>
+    </nav>
+</div>
+
+
+<div id="alarm-overlay">
+  <div class="al-pulse"><i></i><i></i><i></i></div>
+  <div class="al-top">
+    <div class="al-test" id="al-test" style="display:none"></div>
+    <div class="al-label">Prayer Time</div>
+    <div class="al-name" id="al-name">Fajr</div>
+    <div class="al-time" id="al-time">--:--</div>
+  </div>
+  <div class="al-msg" id="al-msg">The prayer is better than sleep — and better than everything else. Head to the mosque.</div>
+  <div class="al-ref" id="al-ref"></div>
+  <div class="al-disc" id="al-disc"></div>
+  <div class="al-btns">
+    <button class="al-btn al-stop" id="al-stop"><span class="b-circle">✕</span><span class="b-label">Dismiss</span></button>
+    <button class="al-btn al-snooze" id="al-snooze"><span class="b-circle">⏰</span><span class="b-label">Snooze 10 min</span></button>
+    <button class="al-btn al-off" id="al-off"><span class="b-circle">🔕</span><span class="b-label">Turn off<br><span id="al-off-name">this prayer</span></span></button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="loading-veil"><div class="lv-ring"></div></div>
+
+<script src="data.js"></script>
+<script src="legal.js"></script>
+<!-- v2.13: the verified reciter tiers + translation catalogs (loaded
+     before app.js so the pickers see them) -->
+<script src="tiers.js"></script>
+<script src="trcat.js"></script>
+<!-- v2.22: the standard Madani mushaf tables (604 pages, 30 juzu,
+     240 hizb quarters) — embedded offline for the Full Quran reader -->
+<script src="qmeta.js"></script>
+<script src="app.js"></script>
+<!-- v2.20: the tasbih, duas & learn-to-read modules (after app.js — they
+     reuse its Store/TtsCard/stopAllAudio/ICONS helpers) -->
+<script src="tasbih.js"></script>
+<script src="duas.js"></script>
+<script src="learn.js"></script>
+<!-- v2.22: the Full Quran mushaf reader (after app.js — reuses its
+     Store/openSheet/fetchOnlineTr/QURAN_FONTS/applyTajweed helpers) -->
+<script src="fullquran.js"></script>
+</body>
+</html>
