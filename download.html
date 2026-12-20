@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0b3d2e">
+<title>Muslim Prayers — Install the App (optional)</title>
+<meta name="description" content="Muslim Prayers: prayer times with adhan alarms, the full Quran with translations and recitation, a Qibla compass, duas and a tasbih counter. Install the Android app (APK) or use it instantly in your browser — installable on any phone, works offline.">
+<meta name="keywords" content="muslim prayers, prayer times, salah times, namaz times, qibla compass, quran, adhan, azan, islam app, android prayer app, pwa, installable web app">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Muslim Prayers — Prayer Times, Quran, Qibla & Adhan">
+<meta property="og:description" content="Prayer times with adhan alarms, the full Quran, a live Qibla compass and duas — installable on any phone, works offline.">
+<meta property="og:image" content="assets/feature-graphic-1024x500.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Muslim Prayers",
+  "operatingSystem": "Android, Web",
+  "applicationCategory": "LifestyleApplication",
+  "description": "Prayer times with adhan alarms, the full Quran with translations and recitation, a Qibla compass, duas and a tasbih counter. Android app and installable PWA, works offline.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "featureList": "Prayer times, Hijri calendar, Full Quran with translations and recitation, Qibla compass, Adhan alarms, Duas, Tasbih, Nearby mosques, 6 themes, Offline",
+  "author": { "@type": "Organization", "name": "Noor Apps" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [{
+    "@type": "Question",
+    "name": "Does Muslim Prayers work offline?",
+    "acceptedAnswer": { "@type": "Answer", "text": "Yes. Prayer times, the Qibla compass, the Quran text, duas and the tasbih all work offline — in the Android app and in the installed web app. Recitation audio and nearby-mosque search use the internet when available." }
+  }, {
+    "@type": "Question",
+    "name": "Can I use Muslim Prayers on iPhone?",
+    "acceptedAnswer": { "@type": "Answer", "text": "Yes — open the website in Safari and use Share → Add to Home Screen. The app installs as a full-screen web app that works offline. For alarms that ring days in advance, the Android app with native adhan alarms is recommended." }
+  }, {
+    "@type": "Question",
+    "name": "Does Muslim Prayers collect personal data?",
+    "acceptedAnswer": { "@type": "Answer", "text": "No. Your location, settings and bookmarks stay on your phone. There are no accounts, no ads and no analytics." }
+  }]
+}
+</script>
+<style>
+:root { --em:#0b3d2e; --em2:#10b981; --gold:#f5c542; --paper:#f7faf6; --ink:#1c2822; --mut:#5b6f66; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--paper); line-height: 1.6; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+header { background: linear-gradient(160deg, #08331f, #10644c); color: #fff; padding: 56px 0 50px; }
+header .wrap { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+/* the real app icon (icons/icon-192.png — white crescent on deep green,
+   transparent rounded corners) so the page shows exactly the mark the
+   phone home screen and the store show */
+.appicon { width: 86px; height: 86px; border-radius: 24px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.22), 0 14px 34px rgba(0,0,0,.38); }
+h1 { font-size: clamp(1.9rem, 5vw, 3.1rem); line-height: 1.15; letter-spacing: -.02em; }
+.sub { color: #c9e4d6; font-size: clamp(1rem, 2.4vw, 1.25rem); max-width: 46ch; }
+.badges { display: flex; flex-wrap: wrap; gap: 10px; }
+.badge { font-size: .78rem; font-weight: 700; background: rgba(255,255,255,.12); padding: 6px 12px; border-radius: 999px; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.btn { display: inline-block; text-decoration: none; font-weight: 700; border-radius: 12px; padding: 13px 22px; }
+.btn.g { background: var(--em2); color: #fff; }
+.btn.o { border: 1px solid rgba(255,255,255,.4); color: #fff; }
+section { padding: 52px 0; }
+h2 { font-size: clamp(1.4rem, 3.4vw, 2rem); margin-bottom: 18px; letter-spacing: -.01em; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.card { background: #fff; border: 1px solid #e3eae5; border-radius: 16px; padding: 20px; }
+.card h3 { font-size: 1.05rem; margin-bottom: 8px; }
+.card p { color: var(--mut); font-size: .92rem; }
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+.theme { border-radius: 16px; overflow: hidden; background: #fff; border: 1px solid #e3eae5; }
+.theme .pane { height: 84px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.92); font-size: 1.5rem; }
+.theme .b { padding: 12px 14px 14px; }
+.theme .n { font-weight: 800; font-size: .95rem; }
+.theme .t { color: var(--mut); font-size: .8rem; margin-top: 3px; }
+.use { background: #fff; border: 1px solid #e3eae5; border-radius: 20px; padding: 30px; }
+.use .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 18px; }
+.use .step { background: var(--paper); border-radius: 14px; padding: 16px; }
+.use .step b { display: block; margin-bottom: 6px; }
+.use .step p { color: var(--mut); font-size: .88rem; }
+.download { background: #fff; border: 1px solid #e3eae5; border-radius: 20px; padding: 30px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; margin-top: 18px; }
+.qr { width: 132px; height: 132px; border-radius: 12px; border: 1px solid #e3eae5; }
+.meta { font-size: .84rem; color: var(--mut); }
+.release { margin-top: 14px; }
+ul.f { list-style: none; display: grid; gap: 10px; }
+ul.f li { padding-left: 26px; position: relative; }
+ul.f li::before { content: "✓"; position: absolute; left: 0; color: var(--em2); font-weight: 900; }
+footer { background: var(--em); color: #bfe0d2; padding: 40px 0; font-size: .9rem; }
+footer a { color: #fff; }
+a { color: var(--em2); }
+#release-note { color: var(--ink); }
+.note { background: #fdf6e3; border: 1px solid #f0dfb2; border-radius: 12px; padding: 12px 16px; font-size: .85rem; color: #6b5a2a; margin-top: 14px; }
+@media (max-width: 640px) { header { padding: 44px 0 40px; } .use, .download { padding: 20px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <img class="appicon" src="icons/icon-192.png" alt="Muslim Prayers app icon — white crescent on a deep green tile" width="86" height="86">
+    <h1>Install Muslim Prayers</h1>
+    <p class="sub">No app needed — the website is the complete product and works in any browser. This page is the optional install: the Android app, or the site itself on your home screen.</p>
+    <div class="badges"><span class="badge">Version 1.0</span><span class="badge">6 themes × 3 modes</span><span class="badge">Works offline</span><span class="badge">Any phone — installable</span><span class="badge">No ads · No tracking</span></div>
+    <div class="btnrow">
+      <a class="btn g" href="#download">Download Android APK ↓</a>
+      <a class="btn o" href="./">Use the website instead →</a>
+    </div>
+  </div>
+</header>
+
+<section id="use-now">
+  <div class="wrap">
+    <h2>No Android? Put the site on your home screen</h2>
+    <div class="use">
+      <p>No download needed: the whole site runs in the browser. Install it and it works <b>offline</b> exactly like a store app.</p>
+      <div class="steps">
+        <div class="step"><b>🤖 Android / Chrome</b><p>Open this site, then menu (⋮) → <b>Install app</b> — or watch for the install banner.</p></div>
+        <div class="step"><b>🍎 iPhone / iPad</b><p>In Safari: <b>Share → Add to Home Screen</b>. It opens full-screen with its own icon.</p></div>
+        <div class="step"><b>🖥️ Desktop</b><p>Any browser: the address bar's install icon (or menu → Install app). It opens as the phone-style view, full screen.</p></div>
+      </div>
+      <div class="note">Web reminders are honest, not magic: a notification and the adhan ring when the site or installed app is running. For alarms that always ring at prayer time — even days later with the screen off — install the <a href="#download">Android app</a>, which uses real native alarms.</div>
+      <div class="btnrow" style="margin-top:16px">
+        <a class="btn g" href="./">Open the site →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download the Android app</h2>
+    <div class="download">
+      <img class="qr" src="assets/qr-download.png" alt="QR code — direct APK download" width="132" height="132">
+      <div>
+        <p style="font-weight:800; font-size:1.1rem">Version <span id="rel-version">1.0 (build v2.42)</span> · Android 7.0+</p>
+        <p class="meta">Scan the QR or tap the button — the file downloads straight from this site's releases.</p>
+        <p class="meta release" id="release-note"></p>
+        <div class="btnrow" style="margin-top:12px">
+          <a class="btn g" id="dl-apk" href="releases/muslim-prayers-1.0-v2.42.apk">Download APK</a>
+          <a class="btn o" style="color:var(--em); border-color:#cfe0d8" id="dl-play-link" href="https://play.google.com/store/apps/details?id=com.noor.app">Google Play</a>
+        </div>
+        <p class="meta" style="margin-top:10px; max-width:52ch">Signed with the same key since v2.22 — updates install directly over any build you already have, no uninstall needed, settings kept. On Google Play once the listing is live.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="grid">
+      <div class="card"><h3>Does it work offline?</h3><p>Prayer times, Qibla, the Quran text, duas and tasbih all work offline — in the Android app and in the installed web app. Recitation audio and mosque search use the internet when available.</p></div>
+      <div class="card"><h3>iPhone?</h3><p>Yes: open the site in Safari → Share → Add to Home Screen. Full-screen, offline, own icon. For guaranteed alarms use an Android device with the native app.</p></div>
+      <div class="card"><h3>Does it collect my data?</h3><p>No. Location, settings and bookmarks stay on your phone. No accounts, no ads, no analytics. See the <a href="privacy.html">privacy policy</a>.</p></div>
+      <div class="card"><h3>How do updates work?</h3><p>Every release is signed with the same key, so updates install over the old version — no conflicts, no lost settings.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Muslim Prayers</strong> — a quiet app for a quiet habit. Website release v1.0.</p>
+    <p style="margin-top:8px"><a href="./">The website</a> · <a href="privacy.html">Privacy policy</a> · <a href="releases.json">Release feed</a> · <a href="sitemap.xml">Sitemap</a></p>
+    <p style="margin-top:8px; color:#8fb9a5">© 2026 Noor Apps. "Muslim Prayers" is an independent app; not affiliated with any mosque or organization.</p>
+  </div>
+</footer>
+
+<script>
+/* Auto-updating download + release note — reads releases.json (kept fresh by the GitHub Action). */
+(async () => {
+  try {
+    const r = await fetch('releases.json');
+    const j = await r.json();
+    const latest = j.releases && j.releases[0];
+    if (!latest) return;
+    document.getElementById('rel-version').textContent = latest.version + ' (build ' + latest.build + ')';
+    document.getElementById('release-note').textContent = 'Released ' + latest.date + ' — ' + latest.note;
+    const apk = document.getElementById('dl-apk');
+    if (latest.apkUrl) apk.href = latest.apkUrl;
+    const play = document.getElementById('dl-play-link');
+    if (latest.playUrl) play.href = latest.playUrl;
+    const qr = document.querySelector('img.qr');
+    if (latest.qrUrl) qr.src = latest.qrUrl;
+    /* Self-healing QR: regenerate the QR from THIS site's real URL at
+       runtime, so it is always scannable no matter which host serves the
+       site — no third-party link to expire. The generator library is
+       vendored locally (qrcode.min.js) — no third-party code, offline. */
+    const abs = new URL(apk.href, location.href).href;
+    if (abs !== latest.lastQr) {
+      const s = document.createElement('script');
+      s.src = 'qrcode.min.js'; /* vendored — zero remote code on this site */
+      s.onload = () => {
+        try {
+          const qr0 = window.qrcode(0, 'M');
+          qr0.addData(abs); qr0.make();
+          qr.src = qr0.createDataURL(4, 8);
+        } catch (e) { /* library failed — the static QR stays */ }
+      };
+      document.head.appendChild(s);
+    }
+  } catch (e) { /* offline or no feed — static links stay */ }
+})();
+</script>
+</body>
+</html>
