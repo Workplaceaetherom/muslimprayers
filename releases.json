@@ -1,0 +1,28 @@
+{
+  "app": "Muslim Prayers",
+  "platform": "Android + Web (PWA)",
+  "packageId": "com.noor.app",
+  "webApp": "index.html",
+  "releases": [
+    {
+      "version": "1.0",
+      "build": "v2.43",
+      "date": "2026-12-21",
+      "note": "Latest signed build \u2014 see the README for the changelog.",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
+      "version": "1.0",
+      "build": "v2.43",
+      "date": "2026-12-20",
+      "note": "The Duas from the Quran release: a 34-entry tile with every dua in the Book and who said it, 10 new tasbih presets (incl. sleep duas), Install now downloads the app directly, silky hover transitions + the collapsible rail and full-page Quran reader.",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    }
+  ]
+}
