@@ -1,4 +1,4 @@
-# Muslim Prayers
+# Muslim Prayers    
 
 > Prayer times with adhan alarms, the full Quran, a Qibla compass,
 > duas and a tasbih counter — ten themes, fully offline, no ads, no tracking.
@@ -7,7 +7,7 @@
 > **Website release: v1.0** (app build v2.43 — the APK's versionName
 > is 1.0; the site release number follows the app).
 
-**This repository is four things at once:**
+**This repository is four things at once:***
 
 1. **The app, as a website (PWA)** — `index.html` IS the phone app itself,
    byte-identical to the screen the APK ships: open the site and you are
