@@ -45,8 +45,17 @@
    (APK layout: assets/webapp/ + assets/fonts/), the adhan browser
    fallback plays from adhan/, and the full-Quran reader's Text mode
    defaults to the official QPC Hafs mushaf script. This bump also makes
-   every client that cached the broken layer pick the fix up. */
-const VERSION = 'v2.42-pwa15';
+   every client that cached the broken layer pick the fix up.
+   v2.42-pwa16 (v2.45 — the "in asia we dont have this wasla thing"
+   report): the ARABIC WRITING picker. The bundled text is the Madani
+   mushaf's Uthmani orthography, whose hamzat al-waṣl carries the wasla
+   sign (ٱ — the small ṣād-like loop the user read as "suad on top of
+   alif"). The Full Quran reader AND the listening page now each offer
+   Uthmani or Indo-Pak (the South-Asian mushaf writing that uses a plain
+   alif ا there); the choice also drives the daily verse card and the
+   Arabic search results. One-to-one letter map at render time — the
+   bundled Uthmani data never changes. */
+const VERSION = 'v2.42-pwa16';
 const CORE = 'core-' + VERSION;
 const AUDIO = 'audio-' + VERSION;
 const RUNTIME = 'net-' + VERSION;

@@ -2136,7 +2136,7 @@ function setVerse(v) {
   window.__verseItem = v || null;
   if (!v) return;
   const ar = $('verse-ar'), en = $('verse-en'), src = $('verse-src');
-  if (ar) ar.textContent = stripAyahMark(v.ar);   // v3.2.3: same cleanup for daily verses
+  if (ar) ar.textContent = quranScriptAr(stripAyahMark(v.ar), quranScriptOn());   // v3.2.3 cleanup + V245 writing
   if (en) en.textContent = stripFootnotes(v.en);   // v3.2: no footnote markers on the card
   if (src) src.textContent = 'Quran ' + v.n + ':' + v.a + ' — Saheeh International';
 }
@@ -5187,7 +5187,7 @@ function quranSearchRun() {
     if (r.kind === 'surah') {
       b.innerHTML = '<span class="qsr-h">Surah ' + r.n + ' · ' + (s.ayahs || '') + ' ayahs</span><span class="qsr-t">' + esc(s.name) + ' — ' + esc(s.mean) + '</span>';
     } else if (r.ar) {
-      b.innerHTML = '<span class="qsr-h">' + esc(s.name) + ' : ' + r.a + '</span><span class="qsr-t ar">' + esc((s.ar || [])[r.a - 1]) + '</span>';
+      b.innerHTML = '<span class="qsr-h">' + esc(s.name) + ' : ' + r.a + '</span><span class="qsr-t ar">' + esc(quranScriptAr((s.ar || [])[r.a - 1], quranScriptOn())) + '</span>';   /* V245 */
     } else {
       const pre = Math.max(0, r.idx - 40), post = Math.min(r.txt.length, r.idx + r.len + 90);
       b.innerHTML = '<span class="qsr-h">' + esc(s.name) + ' : ' + r.a + '</span><span class="qsr-t">' +
@@ -5315,7 +5315,7 @@ function quranUiSync() {
     const hasVoice = tk === 'off' || !!(TRANSLATIONS[tk] && (TRANSLATIONS[tk].field || voiceLangs[String(tk).split('.')[0]]));
     const noVoiceNote = (hasVoice || tk === 'off') ? '' : ' · reading only — no verified translation voice (listen stays Arabic)';
     const vn = (vsel && vsel.selectedOptions[0]) ? vsel.selectedOptions[0].textContent : '';
-    sr.textContent = vn + (TRANSLATIONS[tk] && vn.indexOf('Arabic only') < 0 ? ' · ' + tn : '') + noVoiceNote;
+    sr.textContent = vn + (TRANSLATIONS[tk] && vn.indexOf('Arabic only') < 0 ? ' · ' + tn : '') + (quranScriptOn() === 'indopak' ? ' · Indo-Pak writing' : '') + noVoiceNote;
   }
 }
 /* v1.1: previous / next surah — the arrows around the picker AND the footer
@@ -5543,8 +5543,27 @@ function initQuran() {
     fsel.onchange = () => {
       Store.set('quran.font', fsel.value);
       applyQuranFont(fsel.value);
-      toast('Arabic script: ' + (QURAN_FONTS[fsel.value] || {}).name);
+      toast('Arabic font: ' + (QURAN_FONTS[fsel.value] || {}).name);
       try { pushWidgetPayload(); } catch (e) {}
+    };
+  }
+  /* V245 (user report: "in asia we dont have this wasla thing it will
+     confuse the readers"): the WRITING picker — Uthmani (the Madani
+     mushaf's hamzat al-waṣl ٱ) or Indo-Pak (the South-Asian plain alif
+     ا). The listening page keeps its OWN choice; the Full Quran reader
+     has its own. Applies to the mushaf, the bismillah line, the daily
+     verse card and the Arabic search results at once. */
+  const sscr = $('q-script');
+  if (sscr) {
+    sscr.value = quranScriptOn();
+    sscr.onchange = () => {
+      Store.set('quran.script', sscr.value);
+      renderSurah();
+      try { quranSearchRun(); } catch (e) {}
+      try { renderDaily(); } catch (e) {}
+      toast(sscr.value === 'indopak'
+        ? 'Arabic writing: Indo-Pak — plain alif'
+        : 'Arabic writing: Uthmani (Madani)');
     };
   }
   /* v3.2.2: exactly ONE play button drives playback. Selecting a surah,
@@ -5711,6 +5730,8 @@ function renderSurah() {
   const tr = tkey === 'off'
     ? null
     : (Object.prototype.hasOwnProperty.call(TRANSLATIONS, tkey) ? TRANSLATIONS[tkey] : TRANSLATIONS.en);
+  /* V245: this page's own writing — Uthmani (wasla ٱ) or Indo-Pak (plain ا) */
+  const scr = quranScriptOn();
   const head = document.createElement('div');
   head.className = 'q-head';
   head.innerHTML = '<div class="qn">Surah ' + sur.n + ' of 114 · ' + sur.ayahs + ' ayahs</div><div class="qname">' + sur.arabic + ' — ' + sur.name + '</div><div class="qmean">' + sur.mean + '</div>';
@@ -5734,7 +5755,7 @@ function renderSurah() {
     const b = document.createElement('div');
     b.className = 'q-bism';
     b.dir = 'rtl';
-    b.textContent = BISM;
+    b.textContent = quranScriptAr(BISM, scr);   /* V245 */
     return b;
   };
 
@@ -5760,7 +5781,7 @@ function renderSurah() {
       const t = i === 0 ? firstAyah : String(a == null ? '' : a).replace(/\ufeff/g, '');
       const sp = document.createElement('span');
       sp.className = 'mw-a'; sp.dataset.a = i + 1;
-      sp.textContent = t + ' \u06DD' + toArabicDigits(i + 1) + ' ';
+      sp.textContent = quranScriptAr(t, scr) + ' \u06DD' + toArabicDigits(i + 1) + ' ';   /* V245 */
       m.appendChild(sp);
     });
     body.appendChild(m);
@@ -5808,12 +5829,12 @@ function renderSurah() {
   sur.ar.forEach((a, i) => {
     const d = document.createElement('div');
     d.className = 'ayah' + (rtlBoth ? ' urdu' : ''); d.dataset.a = i + 1;
-    const ar = (i === 0 ? firstAyah : String(a == null ? '' : a).replace(/\ufeff/g, '')) + ' \u06DD' + toArabicDigits(i + 1);
+    const ar = quranScriptAr((i === 0 ? firstAyah : String(a == null ? '' : a).replace(/\ufeff/g, '')), scr) + ' \u06DD' + toArabicDigits(i + 1);   /* V245 */
     /* v2.17: the fetched translation text goes through esc() here too — the
        'translation' view got the fix first; the both-view is the same network
        data and must not be the open door. */
     d.innerHTML = '<div class="a-num">' + esc(sur.name) + ' : ' + (i + 1) + '</div>' +
-      (i === 0 && hasBism ? '<div class="a-bism" dir="rtl">' + BISM + '</div>' : '') +
+      (i === 0 && hasBism ? '<div class="a-bism" dir="rtl">' + quranScriptAr(BISM, scr) + '</div>' : '') +   /* V245 */
       '<div class="a-ar">' + ar + '</div>' +
       (showTr ? '<div class="a-en"' + (rtlBoth ? ' dir="rtl"' : '') + '>' + esc(transl(i)) + '</div>' : '');
     body.appendChild(d);
@@ -5834,6 +5855,30 @@ function applyQuranFont(key) {
 /* v3.3.0: Arabic-Indic digits for the mushaf ayah signs */
 function toArabicDigits(n) {
   return String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
+}
+/* V245-SCRIPT (user report: "in asia we dont have this wasla thing it
+   will confuse the readers"): the bundled Arabic is the UTHMANI
+   orthography of the Madani mushaf — its hamzat al-waṣl carries the
+   wasla sign (ٱ U+0671; in QPC Hafs it draws as a small ṣād-like loop
+   on top of the alif, which South-Asian readers often read as "a suad
+   sitting on the alif"). The Indo-Pak mushafs of South Asia write that
+   SAME letter as a plain alif (ا U+0627) — the Quran never changes,
+   only the writing convention does (see madrasatelquran.com's
+   Indo-Pak vs Uthmani comparison: hamzat al-wasl «plain alif with no
+   mark» in Indo-Pak). quranScriptAr applies the one-to-one letter map
+   at RENDER time; the bundled Uthmani data is never modified, so the
+   choice is instant and lossless both ways. */
+function quranScriptAr(t, script) {
+  t = String(t == null ? '' : t);
+  if (script !== 'indopak') return t;
+  return t.replace(/\u0671/g, '\u0627');   /* ٱ hamzat al-waṣl → ا plain alif */
+}
+/* the LISTENING page's OWN writing choice — the Full Quran reader keeps
+   its own, separately saved (the B33 rule: this page's settings never
+   move the reader's, and vice versa) */
+function quranScriptOn() {
+  try { return Store.get('quran.script', 'uthmani') === 'indopak' ? 'indopak' : 'uthmani'; }
+  catch (e) { return 'uthmani'; }
 }
 /* daily-verse pool cleanup: never a stray leading ۝ glyph on the card */
 function stripAyahMark(a) {

@@ -79,16 +79,18 @@ function fqState() {
      the printed mushaf. Users can still pick any script in settings. */
   const st = Object.assign({ page: 1, bookmark: null, mode: 'img',
                              trans: tr, font: 'qpchafs', showTr: true,
-                             tajw: tajw, scale: scale }, saved, { tajw: tajw, scale: scale });
+                             tajw: tajw, scale: scale, script: 'uthmani' }, saved, { tajw: tajw, scale: scale });
   return st;
 }
 function fqSave(s) {
   try {
     /* V233 (B33): everything the reader saves lives in the fq record —
        the listening page's 'quran.tajweed' and 'q.scale' are NEVER
-       written from here. */
+       written from here. V245: 'script' is the reader's OWN writing
+       choice (Uthmani ٱ vs Indo-Pak ا) — also kept here alone. */
     Store.set('fq', { page: s.page, bookmark: s.bookmark, mode: s.mode, trans: s.trans,
-                      font: s.font, showTr: s.showTr, tajw: !!s.tajw, scale: +s.scale || 1 });
+                      font: s.font, showTr: s.showTr, tajw: !!s.tajw, scale: +s.scale || 1,
+                      script: (s.script === 'indopak' ? 'indopak' : 'uthmani') });
   } catch (e) {}
 }
 /* V233 (B33): tajweedSync remains the LISTENING page's own switch (its
@@ -275,7 +277,7 @@ async function fqBuildSheet(p) {
     const q = (window.QURAN || []).find(x => x.start <= g && (x.start + x.ayahs) > g);
     if (!q) continue;
     const a = g - q.start + 1;
-    rows.push({ q, a, ar: qcomAr(q.n, a), newSurah: q.n !== lastN && a === 1 });
+    rows.push({ q, a, ar: quranScriptAr(qcomAr(q.n, a), s.script), newSurah: q.n !== lastN && a === 1 });
     lastN = q.n;
     trs.push(s.showTr ? fqTrFor(q.n, a - 1, s.trans) : Promise.resolve(''));
   }
@@ -289,8 +291,9 @@ async function fqBuildSheet(p) {
       html += '<div class="fq-surah-head"><div class="fq-surah-no">' + esc(String(r.q.n)) + '</div>' +
               '<div class="fq-surah-name">' + esc(r.q.name) + ' · ' + esc(r.q.arabic) + '</div>' +
               '<div class="fq-surah-mean">' + esc(r.q.mean || '') + '</div></div>';
-      /* the basmalah at every surah start (except Al-Fatiha & the reprieve) */
-      if (r.q.n !== 1 && r.q.n !== 9) html += '<div class="fq-bism">' + FQ_BISM + '</div>';
+      /* the basmalah at every surah start (except Al-Fatiha & the reprieve) —
+         V245: written in the reader's chosen script */
+      if (r.q.n !== 1 && r.q.n !== 9) html += '<div class="fq-bism">' + quranScriptAr(FQ_BISM, s.script) + '</div>';
     }
     const ayahHtml = '<span class="fq-ayah' + (s.tajw ? ' fq-tj' : '') + '" data-n="' + r.q.n + '" data-a="' + r.a + '" dir="rtl">' +
             esc(stripAyahMark(r.ar)) +
@@ -918,6 +921,28 @@ function fqOpenSettings() {
      Every control is also fully SEPARATE from the listening page: this
      sheet's Tajweed / size / translation write the fq record only. */
   const isImg = fqImgMode(s);
+  /* V245 (user report: "in asia we dont have this wasla thing it will
+     confuse the readers… we also should have this option in arabic
+     scripts for quran so every other user can read peacefully"): the
+     WRITING picker — Uthmani, the Madani mushaf's own orthography whose
+     hamzat al-waṣl carries the wasla sign (ٱ; in QPC Hafs a small
+     ṣād-like loop on the alif — exactly what the user read as "suad on
+     top of alif"), or Indo-Pak, the South-Asian mushaf writing that
+     uses a plain alif (ا) there. Same Quran, same words, same
+     pronunciation — only the letter forms differ. The map is a
+     one-to-one letter swap at render time (app.js quranScriptAr), so
+     nothing else moves: harakat, dagger alif, pause marks, medallions
+     all stay exactly as they are. Shown in BOTH reading modes — in
+     Page-image mode a change also switches to Text, the mode the
+     writing can actually render in (the printed scans are the Madani
+     pages themselves). */
+  const scriptRow =
+    '<div class="fq-set-row"><label>Arabic script</label>' +
+      '<select id="fq-script">' +
+        '<option value="uthmani"' + (s.script !== 'indopak' ? ' selected' : '') + '>Uthmani — Madani mushaf</option>' +
+        '<option value="indopak"' + (s.script === 'indopak' ? ' selected' : '') + '>Indo-Pak — plain alif</option>' +
+      '</select>' +
+      '<div class="hint" style="flex-basis:100%">Same Quran, two writings. The Madani print marks hamzat al-waṣl with the wasla sign (ٱ — the small loop you may read as "suad on the alif"); South-Asian Indo-Pak mushafs write it as a plain alif (ا). Everything else is identical.</div></div>';
   /* V234-FIX (B39 — "at least images, can't you enlarge when A+ and A−"):
      the size row shows in BOTH modes — in Text mode it sizes the Arabic,
      in Page-image mode it enlarges the printed page itself (the wrap
@@ -931,7 +956,8 @@ function fqOpenSettings() {
       '<button type="button" class="qsize-btn plus" id="fq-scale-plus" aria-label="Bigger page">A+</button>' +
       '</span></div>';
   const textRows = !isImg ? (
-    '<div class="fq-set-row"><label>Arabic script</label><select id="fq-font">' + fontOpts + '</select></div>' +
+    scriptRow +
+    '<div class="fq-set-row"><label>Arabic font</label><select id="fq-font">' + fontOpts + '</select></div>' +
     sizeRow +
     '<div class="fq-set-row"><label>Translation</label><span id="fq-trans-slot"></span></div>' +
     '<div class="fq-set-row"><label>Show translation while reading</label>' +
@@ -942,8 +968,9 @@ function fqOpenSettings() {
       '<label class="taj-switch"><input type="checkbox" id="fq-tajw"' + (s.tajw ? ' checked' : '') + '><span class="taj-slider"></span></label>' +
       '<div class="hint" style="flex-basis:100%">Colors the Arabic of THIS reader by tajweed rule. The listening Quran page has its own separate Tajweed switch.</div></div>'
   ) : (
-    '<div class="fq-set-row"><label>Script, size, tajweed &amp; translation</label>' +
-      '<div class="hint" style="flex-basis:100%">These shape the TEXT of the page. You are reading the printed mushaf images — switch to <b>Text</b> above and they apply instantly.</div></div>'
+    scriptRow +
+    '<div class="fq-set-row"><label>Font, size, tajweed &amp; translation</label>' +
+      '<div class="hint" style="flex-basis:100%">These shape the TEXT of the page. You are reading the printed mushaf images — their writing is the Madani one itself; switch to <b>Text</b> above and every control applies instantly.</div></div>'
   );
   b.innerHTML =
     /* V232 (B25): the reading MODE — the authentic mushaf page images
@@ -962,6 +989,24 @@ function fqOpenSettings() {
     '<div id="fq-goto-slot"></div>';
   if (transSel && !isImg) $('fq-trans-slot').appendChild(transSel);
 
+  /* V245: the WRITING picker — applies to the reader's text instantly;
+     in Page-image mode it also moves the reader to Text, the mode that
+     can render the chosen writing (the printed scans are always the
+     Madani pages). */
+  const scrSel = $('fq-script');
+  if (scrSel) scrSel.onchange = e => {
+    const st = fqState();
+    st.script = (e.target.value === 'indopak') ? 'indopak' : 'uthmani';
+    fqSave(st);
+    if (fqImgMode(st)) {
+      st.mode = 'text'; fqSave(st); closeSheet(); fqRender(null);
+      toast(st.script === 'indopak'
+        ? 'Indo-Pak writing — reading as text'
+        : 'Uthmani writing — reading as text');
+    } else {
+      fqRender(null);
+    }
+  };
   if (!isImg) $('fq-font').onchange = e => { const st = fqState(); st.font = e.target.value; fqSave(st); fqApplyFont(); };
   /* V232 (B25): the mode toggle — images ↔ text, re-render immediately */
   const mi = $('fq-mode-img'), mt = $('fq-mode-text');

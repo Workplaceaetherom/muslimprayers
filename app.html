@@ -2028,10 +2028,21 @@ body.dark #khutbah-bar .jctl svg, body.amoled #khutbah-bar .jctl svg { color:#ff
               <option value="both">Arabic + Translation</option>
               <option value="tr">Translation only</option>
             </select>
+            <!-- V245 (user report: "in asia we dont have this wasla thing it will
+                 confuse the readers… we also should have this option in
+                 arabic scripts for quran"): the WRITING picker — Uthmani
+                 (the Madani mushaf's hamzat al-waṣl ٱ) or Indo-Pak (the
+                 South-Asian plain alif ا). The Full Quran reader keeps
+                 its OWN choice in its own settings. -->
+            <label class="q-lab" for="q-script">Arabic writing</label>
+            <select id="q-script" data-title="Arabic writing (Uthmani or Indo-Pak)">
+              <option value="uthmani">Uthmani — Madani mushaf (ٱ)</option>
+              <option value="indopak">Indo-Pak — plain alif (ا)</option>
+            </select>
             <!-- v3.2 R2 (user request): the QURAN FONT picker — 6 real
                  script options, every Arabic surface follows it -->
-            <label class="q-lab" for="q-font">Arabic script</label>
-            <select id="q-font" data-title="Arabic script (Quran font)">
+            <label class="q-lab" for="q-font">Arabic font</label>
+            <select id="q-font" data-title="Arabic font (Quran typeface)">
               <option value="amiri">Amiri Quran (classic Naskh)</option>
               <option value="qpchafs">QPC Hafs — Madani Mushaf (official)</option>
               <option value="digitalkhatt">Digital Khatt — Old Madina</option>
