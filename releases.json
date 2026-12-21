@@ -5,6 +5,16 @@
   "webApp": "index.html",
   "releases": [
     {
+      "version": "1.0",
+      "build": "v2.43",
+      "date": "2026-12-21",
+      "note": "Latest signed build \u2014 see the README for the changelog.",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
       "version": "3.0",
       "build": "v3.0",
       "date": "2026-12-21",
@@ -18,7 +28,7 @@
       "version": "1.0",
       "build": "v2.43",
       "date": "2026-12-21",
-      "note": "Latest signed build — see the README for the changelog.",
+      "note": "Latest signed build \u2014 see the README for the changelog.",
       "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
       "qrUrl": "assets/qr-download.png",
       "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
