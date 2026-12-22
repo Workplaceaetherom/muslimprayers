@@ -1,0 +1,68 @@
+{
+  "app": "Muslim Prayers",
+  "platform": "Android + Web (PWA)",
+  "packageId": "com.noor.app",
+  "webApp": "index.html",
+  "releases": [
+    {
+      "version": "3.4",
+      "build": "v3.4",
+      "date": "2026-12-22",
+      "note": "The Volume & Honesty release — the APK is rebuilt and unified with the site: the hardware VOLUME BUTTONS work again while listening to anything (the native shell was eating every volume press app-wide — now the key is consumed only to dismiss the alarm, otherwise the system adjusts the volume exactly as it should); the Friday KHUTBAHS are visible at last (the khutbah API sends no CORS header, so the browser fetch could NEVER read it — the app now reads it through the native bridge on Android and ships a bundled snapshot of all 48 latest UAE Awqaf khutbahs, so the list is there even fully offline); the adhan and reminder-lecture PREVIEWS stop the instant you close the picker (X, veil tap, back — on the website the preview's own audio element was never stopped, and the alarm's volume-key hook now answers honestly, so a leaked preview can be silenced with the volume keys too); the tasbih Dhikr Library search WORKS and shows RESULTS ONLY — no tiles stacked above (the search used to die after the first tap rebuilt the page; the query now survives every re-render and searches every section); and tapping a section tile opens that section ALONE with a back button — same for every tile.",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "790fb29c29ecda5ea6ecb5ac74f810cb1f24ddc0f4fdddc14a46f0c9b8ce6ce1"
+    },
+    {
+      "version": "3.3",
+      "build": "v3.3",
+      "date": "2026-12-22",
+      "note": "The Alignment & Honesty release: the sidebar properly aligned — every collapsed icon dead-centre in the 64px strip (labels now collapse to zero width), the app icon shown plain with NO theme border, morphing into the window toggle itself the moment the rail opens (no separate toggle row), and the app's own mihrab-and-hands Dua emblem back in the rail; the golden words — the honorifics, the ﷺ mark, the dua counts, the references — now use a dedicated readable gold ink that passes contrast on light, dark and AMOLED themes; the duas-of-prophets list view rebuilt — the calligraphy fills perfect circles edge-to-edge (the gold ring painted outside the image, not as a border that left a gap) and the names never overlap; the tajweed guide's example words now carry the REAL tajweed colours (the engine itself fixed: madd only on matching vowels, qalqalah only on sukun/stop, shaddah ghunnah, cross-word noon rules — مِنْ يَقُولُ and قُلْ هُوَ اللَّهُ أَحَدٌ paint as taught); the share card carries the verse + its roman-English transliteration + the meaning in YOUR reading translation — nothing ever cut mid-sentence again (the tafsir excerpt removed; the card grows as tall as the verse needs); the guides carry every dua COMPLETE — the talbiyah, the Arafah tafsir dua, the takbir tashreeq, the shahada, Rabbana atina — full Arabic, transliteration and meaning, zero ellipses; the BACK button now works like a real app — it unwinds one step at a time (a sub-view first, then the page you came from, then press-back-again-to-exit at Home); and the tasbih tiles view is two clean levels — the section tiles alone, a tap opens that section's dhikr with a back button (list view unchanged).",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
+      "version": "3.2",
+      "build": "v3.2",
+      "date": "2026-12-22",
+      "note": "The Bug-Hunt release: the sidebar rebuilt to the sample (collapsed 64px strip with all five icons visible, open rows with icon+name, the icons animating on hover — dome lifts, beads pop, pages open, hands rise — hover opens, the window icon pins, outside click folds); the quiz no longer freezes after question 1 (the answer lock is cleared for every question); every More-hub search actually types (99 Names, Hadith, both Library levels — the search box is never rebuilt mid-type); the duas Listen buttons are verified 79/79 as complete Quran verses in the reciter's voice, audio stopping instantly on exit; Tiles/List now only on the duas home and category grids (dua cards always full cards); the tafsir in YOUR translation language (English by default, Urdu when chosen — never a bare Arabic card); the share card carries the verse AND its meaning + tafsir excerpt; the theme tick is a child of the little colour square — inside the box on every theme; the market dua complete (Tirmidhi 3428); Seasons, Ramadan head and the glance show BOTH Hijri and Gregorian dates; the prophets timeline linked from the duas prophets grid; the Quran Listen/Read panels fold on outside click; and the manual My Mosque editor removed (the Iqamah page computes jamaat daily — nothing to edit).",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
+      "version": "3.1",
+      "build": "v3.1",
+      "date": "2026-12-22",
+      "note": "The Voice & Polish release: Listen buttons only where an authentic reciter's voice exists (Quranic verses only — names, hadith, seerah, lessons, the daily hadith and the Ramadan timetable read on the page); the theme tick rebuilt as a real element that cannot leave its box; the dua share button fits its pill; proper list rows in Duas — icon left, name right, on every grid (home, prophets, Sahaba, needs, occasions), nothing overflows; the sidebar rail shows only the window icon when closed and the arrow to close when open, smoothly; Ramadan mode opens with the Ramadan-start countdown, an 'I still want to fast' option and the Sunnah Mondays-and-Thursdays fasts with their authentic references (Tirmidhi 747, Sahih Muslim 1162); the guides simplified (animations removed); the Adhkar hub tile removed (it lives in Tasbih); prophet names carry their honorifics everywhere — 'Yunus (Alaihis Salam)', 'Muhammad ﷺ' — including the tiles and the timeline; audio stops the moment you leave or close anything; and a new four-square More icon (no more share-lookalike).",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
+      "version": "3.0",
+      "build": "v3.0",
+      "date": "2026-12-21",
+      "note": "The Complete Pack: animated guides (wudu, ghusl, tawaf, Hajj, Umrah), the duas by occasion (morning, night, travel, food, illness, rain, dreams, home, wudu, clothing, riding), the daily adhkar checklist with counter, the prophets & history timelines, the Islamic library (glossary, adab, Signs of Qiyamah, virtues, finance, halal food, mental health, marriage), Ramadan & Eid modes with festival banner, the glance display, and the theme tick fix.",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
+      "version": "1.0",
+      "build": "v2.43",
+      "date": "2026-12-21",
+      "note": "Latest signed build — see the README for the changelog.",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    }
+  ]
+}
