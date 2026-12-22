@@ -62,6 +62,7 @@ OpenStreetMap service, for that query only). See
 | 1.0 | v2.43 | 2026-12-20 | [releases/muslim-prayers-1.0-v2.43.apk](releases/muslim-prayers-1.0-v2.43.apk) | `eb76b98d1124afed` (full sha in releases.json) |
 | 1.0 | v2.42 | 2026-12-14 | superseded — same key, updates in place |
 | 1.0 | v2.43 | 2026-12-21 | [releases/muslim-prayers-1.0-v2.43.apk](releases/muslim-prayers-1.0-v2.43.apk) | `eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f` |
+| 1.0 | v2.43 | 2026-12-22 | [releases/muslim-prayers-1.0-v2.43.apk](releases/muslim-prayers-1.0-v2.43.apk) | `eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f` |
 <!-- RELEASE-TABLE:END -->
 
 The machine-readable feed is [releases.json](releases.json); `llms.txt`
