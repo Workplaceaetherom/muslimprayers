@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+# After you create the GitHub repo, replace YOURNAME and REPO with your
+# real values (same find-replace as sitemap.xml).
+Sitemap: https://YOURNAME.github.io/REPO/sitemap.xml

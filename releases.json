@@ -1,0 +1,48 @@
+{
+  "app": "Muslim Prayers",
+  "platform": "Android + Web (PWA)",
+  "packageId": "com.noor.app",
+  "webApp": "index.html",
+  "releases": [
+    {
+      "version": "3.2",
+      "build": "v3.2",
+      "date": "2026-12-22",
+      "note": "The Bug-Hunt release: the sidebar rebuilt to the sample (collapsed 64px strip with all five icons visible, open rows with icon+name, the icons animating on hover — dome lifts, beads pop, pages open, hands rise — hover opens, the window icon pins, outside click folds); the quiz no longer freezes after question 1 (the answer lock is cleared for every question); every More-hub search actually types (99 Names, Hadith, both Library levels — the search box is never rebuilt mid-type); the duas Listen buttons are verified 79/79 as complete Quran verses in the reciter's voice, audio stopping instantly on exit; Tiles/List now only on the duas home and category grids (dua cards always full cards); the tafsir in YOUR translation language (English by default, Urdu when chosen — never a bare Arabic card); the share card carries the verse AND its meaning + tafsir excerpt; the theme tick is a child of the little colour square — inside the box on every theme; the market dua complete (Tirmidhi 3428); Seasons, Ramadan head and the glance show BOTH Hijri and Gregorian dates; the prophets timeline linked from the duas prophets grid; the Quran Listen/Read panels fold on outside click; and the manual My Mosque editor removed (the Iqamah page computes jamaat daily — nothing to edit).",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
+      "version": "3.1",
+      "build": "v3.1",
+      "date": "2026-12-22",
+      "note": "The Voice & Polish release: Listen buttons only where an authentic reciter's voice exists (Quranic verses only — names, hadith, seerah, lessons, the daily hadith and the Ramadan timetable read on the page); the theme tick rebuilt as a real element that cannot leave its box; the dua share button fits its pill; proper list rows in Duas — icon left, name right, on every grid (home, prophets, Sahaba, needs, occasions), nothing overflows; the sidebar rail shows only the window icon when closed and the arrow to close when open, smoothly; Ramadan mode opens with the Ramadan-start countdown, an 'I still want to fast' option and the Sunnah Mondays-and-Thursdays fasts with their authentic references (Tirmidhi 747, Sahih Muslim 1162); the guides simplified (animations removed); the Adhkar hub tile removed (it lives in Tasbih); prophet names carry their honorifics everywhere — 'Yunus (Alaihis Salam)', 'Muhammad ﷺ' — including the tiles and the timeline; audio stops the moment you leave or close anything; and a new four-square More icon (no more share-lookalike).",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
+      "version": "3.0",
+      "build": "v3.0",
+      "date": "2026-12-21",
+      "note": "The Complete Pack: animated guides (wudu, ghusl, tawaf, Hajj, Umrah), the duas by occasion (morning, night, travel, food, illness, rain, dreams, home, wudu, clothing, riding), the daily adhkar checklist with counter, the prophets & history timelines, the Islamic library (glossary, adab, Signs of Qiyamah, virtues, finance, halal food, mental health, marriage), Ramadan & Eid modes with festival banner, the glance display, and the theme tick fix.",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    },
+    {
+      "version": "1.0",
+      "build": "v2.43",
+      "date": "2026-12-21",
+      "note": "Latest signed build — see the README for the changelog.",
+      "apkUrl": "releases/muslim-prayers-1.0-v2.43.apk",
+      "qrUrl": "assets/qr-download.png",
+      "playUrl": "https://play.google.com/store/apps/details?id=com.noor.app",
+      "sha256": "eb76b98d1124afeded16d7d059af0667fa434529831dfb40573dd075bec4901f"
+    }
+  ]
+}

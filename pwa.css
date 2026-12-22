@@ -1,0 +1,259 @@
+/* Muslim Prayers — PWA additions (banner, home hint, desktop layout).
+   The app's own stylesheet is untouched; everything here is additive and
+   prefixed pwa-/pb-/pwr- so nothing collides. */
+
+/* ---------- the install / download banner ---------- */
+#pwa-banner {
+  position: fixed; z-index: 60;
+  left: 12px; right: 12px;
+  bottom: calc(var(--nav-h, 64px) + var(--nav-lift, 0px) + 18px);
+  display: none; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 18px;
+  background: rgba(14, 42, 32, .92);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  border: 1px solid rgba(255, 255, 255, .12);
+  font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  animation: pb-in .3s ease;
+}
+@keyframes pb-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+#pwa-banner .pb-ic { font-size: 26px; line-height: 1; }
+#pwa-banner .pb-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#pwa-banner .pb-tx b { font-size: .92rem; }
+#pwa-banner .pb-tx span { font-size: .78rem; opacity: .75; }
+#pwa-banner .pb-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#pwa-banner .pb-b {
+  text-decoration: none; cursor: pointer; font-weight: 700;
+  border: none; border-radius: 999px; padding: 9px 16px; font-size: .82rem;
+}
+#pwa-banner .pb-main { background: #10b981; color: #052e21; }
+#pwa-banner .pb-alt { background: rgba(255, 255, 255, .14); color: #fff; }
+#pwa-banner .pb-ghost { background: transparent; color: #d3e7dd; padding: 9px 10px; }
+#pwa-banner .pb-x {
+  background: transparent; border: none; color: #9db8ab;
+  font-size: 1.25rem; line-height: 1; padding: 4px 6px; cursor: pointer;
+}
+
+/* the subtle home-header hint (double-ID selector: the app has its own
+   #hero a rules that would otherwise out-rank a single ID) */
+#hero #pwa-home-hint {
+  position: absolute; right: 14px; bottom: 10px;
+  text-decoration: none; font-size: .7rem; font-weight: 700;
+  color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .14);
+  padding: 5px 10px; border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+/* ---------- ≥1024px: the DESKTOP WEBSITE LAYOUT (pwa11 → pwa13) ----------
+   The app files stay byte-identical: the app's bottom nav and header are
+   position:fixed, so on wide screens the REAL nav is restyled in place
+   into a left navigation rail — same buttons, same click handlers, zero
+   DOM surgery. pwa.js only injects a brand block, a collapse toggle and
+   an install row INSIDE the nav (all display:none below the breakpoint,
+   so the phone layout is pixel-identical to the APK). The header toolbar,
+   the page scroller, the bottom sheet and the mini player then simply
+   shift right of the rail, and page content centres in a comfortable
+   reading column — a full-width website instead of a centred phone
+   screen. All selectors carry the .pwa-desk class (toggled by pwa.js on
+   the media query) and out-rank the app's element-level rules.
+   pwa13: the rail COLLAPSES to an icon strip (html.rail-collapsed, set
+   by the #pwr-collapse button, persisted in localStorage) — every width
+   derives from --pwa-rail-w so the column, header, sheet and mini player
+   follow the rail smoothly (one .18s transition). */
+html.pwa-desk { --pwa-rail-w: 260px; --pwa-rail-gap: 24px;
+  /* pwa14 "smooth silk, not rigid": one easing curve for the whole
+     website layer — every hover, press and collapse uses it */
+  --pwa-ease: cubic-bezier(.4, 0, .2, 1); }
+html.pwa-desk.rail-collapsed { --pwa-rail-w: 64px; }
+
+@media (min-width: 1024px) {
+  /* the nav BECOMES the left rail (V32: rebuilt to the user's sample —
+     a 64px icon strip when collapsed, 260px icon+name rows when open) */
+  html.pwa-desk nav {
+    top: 12px; bottom: 12px; left: 12px; right: auto; width: var(--pwa-rail-w); height: auto;
+    flex-direction: column; align-items: stretch; gap: 4px;
+    padding: 12px 8px; overflow-y: auto; overflow-x: hidden;
+    border-radius: 22px;
+    transition: width .3s cubic-bezier(.4, 0, .2, 1);
+  }
+  html.pwa-desk nav button {
+    flex: 0 0 auto; flex-direction: row; justify-content: flex-start; align-items: center;
+    gap: 4px; height: 44px; padding: 0 6px; font-size: 15px; font-weight: 500;
+    border-radius: 16px; width: 100%; white-space: nowrap; color: var(--muted);
+    transition: background-color .18s var(--pwa-ease), color .18s var(--pwa-ease);
+  }
+  html.pwa-desk nav button:hover { background: var(--accent-soft); color: var(--text); }
+  html.pwa-desk nav button .tab-ic {
+    height: auto; width: 36px; height: 36px; border-radius: 12px; flex: none;
+    display: grid; place-items: center;
+    transition: background-color .18s var(--pwa-ease);
+  }
+  html.pwa-desk nav button .tab-ic svg { width: 24px; height: 24px; }
+  html.pwa-desk nav button.active { color: var(--accent); background: var(--accent-soft); }
+  html.pwa-desk nav button.active .tab-ic { background: var(--accent-soft); }
+  /* the app's active-glow pill (a radial dot under the icon) makes no
+     sense in a vertical rail — replaced by the tinted rows above */
+  html.pwa-desk nav button.active::before { content: none; }
+
+  /* THE LABELS — the sample's fade: hidden rows fade out at once; on
+     opening they fade in with a .08s delay so the width settles first */
+  html.pwa-desk .pwr-label {
+    white-space: nowrap; font-size: 15px; opacity: 1; transform: none;
+    transition: opacity .25s ease, transform .25s ease;
+    transition-delay: .08s;
+  }
+  html.pwa-desk.rail-collapsed .pwr-label {
+    opacity: 0; transform: translateX(-8px); pointer-events: none;
+    transition: opacity .16s ease, transform .16s ease;
+    transition-delay: 0s;
+  }
+  /* collapsed rows centre their icon */
+  html.pwa-desk.rail-collapsed nav button { justify-content: center; padding: 0; }
+
+  /* header toolbar + page scroller sit right of the rail */
+  html.pwa-desk header { left: calc(var(--pwa-rail-w) + var(--pwa-rail-gap) + 12px); transition: left .3s var(--pwa-ease); }
+  html.pwa-desk #pages { margin-left: calc(var(--pwa-rail-w) + var(--pwa-rail-gap)); transition: margin-left .3s var(--pwa-ease); }
+  html.pwa-desk .page {
+    max-width: 1060px; margin: 0 auto; padding-bottom: 56px;
+  }
+
+  /* overlays: the bottom sheet becomes a centred card, the mini player
+     centres on the main column, the banner sits in the far corner */
+  html.pwa-desk #sheet { max-width: 640px; margin: 0 auto; border-radius: 22px 22px 0 0; }
+  /* the app centers #q-mini with left:50% + translateX(-50%); shifting
+     left onto the main column needs the translate cancelled or the
+     player lands half its width short of the column centre */
+  html.pwa-desk #q-mini { left: calc(50% + (var(--pwa-rail-w) + var(--pwa-rail-gap)) / 2); bottom: 16px; transform: none; }
+  html.pwa-desk #pwa-banner { left: auto; right: 20px; bottom: 20px; max-width: 430px; }
+
+  /* pwa14 silk: every interactive surface of the wide layout eases
+     instead of snapping — the app's own elements get it ONLY on the
+     website (html.pwa-desk), the phone app stays byte-identical */
+  html.pwa-desk .fq-chip, html.pwa-desk .hbtn, html.pwa-desk .home-tile,
+  html.pwa-desk .dua-card, html.pwa-desk .tas-cat, html.pwa-desk .dua-star {
+    transition: background-color .22s var(--pwa-ease), color .22s var(--pwa-ease),
+                border-color .22s var(--pwa-ease), transform .18s var(--pwa-ease),
+                box-shadow .22s var(--pwa-ease);
+  }
+  html.pwa-desk .fq-chip:hover, html.pwa-desk .hbtn:hover, html.pwa-desk .home-tile:hover,
+  html.pwa-desk .dua-card:hover, html.pwa-desk .tas-cat:hover {
+    transform: translateY(-1px);
+  }
+  html.pwa-desk .fq-chip:active, html.pwa-desk .hbtn:active, html.pwa-desk .home-tile:active,
+  html.pwa-desk .dua-card:active, html.pwa-desk .tas-cat:active { transform: translateY(0); }
+}
+
+/* ---------- the rail brand, collapse toggle + install row ----------
+   (injected by pwa.js INSIDE the nav; display:none on phones so the
+   phone nav is unchanged). V32: styled after the user's pasted sample —
+   the logo badge springs on hover, the install row is a pill when open
+   and an accent square when collapsed. */
+#pwa-rail-brand, #pwa-rail-foot, #pwr-collapse { display: none; }
+html.pwa-desk #pwa-rail-brand {
+  display: flex; gap: 4px; align-items: center; height: 44px; padding: 0 6px;
+  border: 0; background: none; border-radius: 16px; cursor: pointer;
+}
+html.pwa-desk #pwa-rail-brand:hover { background: var(--accent-soft); }
+#pwa-rail-brand .pwr-logo-badge {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px;
+  background: var(--accent); flex: 0 0 36px; overflow: hidden;
+  transition: transform .45s cubic-bezier(.34, 1.4, .64, 1);
+}
+#pwa-rail-brand .pwr-logo-badge img { width: 30px; height: 30px; border-radius: 8px; }
+html.pwa-desk #pwa-rail-brand:hover .pwr-logo-badge { transform: scale(1.1) rotate(-6deg); }
+html.pwa-desk.rail-collapsed #pwa-rail-brand { justify-content: center; padding: 0; }
+#pwa-rail-brand .pwr-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; min-width: 0; }
+#pwa-rail-brand .pwr-name { font-size: 15px; font-weight: 800; color: var(--text); white-space: nowrap; }
+#pwa-rail-brand .pwr-tag { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* the toggle row: the WINDOW mark + "Close" + the LEFT ARROW when the
+   rail is open; just the window mark, centred, when collapsed */
+html.pwa-desk #pwr-collapse {
+  display: flex; align-items: center; gap: 4px; height: 44px; width: 100%;
+  padding: 0 6px; border: 0; border-radius: 16px; cursor: pointer;
+  background: transparent; color: var(--muted); font: inherit;
+  font-size: 15px; font-weight: 600;
+  transition: background-color .18s var(--pwa-ease), color .18s var(--pwa-ease);
+}
+html.pwa-desk #pwr-collapse:hover { background: var(--accent-soft); color: var(--text); }
+html.pwa-desk #pwr-collapse .pwr-ic-win {
+  width: 36px; height: 36px; flex: none; display: grid; place-items: center;
+}
+html.pwa-desk #pwr-collapse svg { width: 20px; height: 20px; }
+html.pwa-desk #pwr-collapse .pwr-tog-lbl { flex: 1; min-width: 0; text-align: left; }
+html.pwa-desk.rail-collapsed #pwr-collapse { justify-content: center; padding: 0; }
+html.pwa-desk.rail-collapsed #pwr-collapse .pwr-ic-arrow,
+html.pwa-desk.rail-collapsed #pwr-collapse .pwr-tog-lbl { display: none; }
+html.pwa-desk:not(.rail-collapsed) #pwr-collapse .pwr-ic-arrow { display: block; }
+
+/* the install row: pill when open, accent square when collapsed */
+html.pwa-desk #pwa-rail-foot { display: block; margin-top: auto; padding: 10px 0 0; }
+#pwa-rail-foot .pwr-install {
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px;
+  border: 0; border-radius: 999px; background: var(--accent); color: #fff;
+  font-size: 15px; font-weight: 600; padding: 0 16px; cursor: pointer; overflow: hidden;
+  width: 100%;
+  transition: background-color .2s var(--pwa-ease), border-radius .25s var(--pwa-ease),
+              padding .25s var(--pwa-ease);
+}
+#pwa-rail-foot .pwr-install:hover { background: var(--accent2, var(--accent)); }
+#pwa-rail-foot .pwr-install .pwr-install-ic {
+  display: grid; place-items: center; width: 24px; height: 24px; flex: none;
+}
+#pwa-rail-foot .pwr-install .pwr-install-ic svg { width: 20px; height: 20px; }
+html.pwa-desk.rail-collapsed #pwa-rail-foot .pwr-install { padding: 0; gap: 0; }
+html.pwa-desk.rail-collapsed #pwa-rail-foot .pwr-install .pwr-install-lbl { display: none; }
+
+/* ---------- THE ICON HOVER ANIMATIONS (the user's sample, verbatim
+   geometry: each icon's parts spring on hover with its own curve and
+   stagger) ---------- */
+.pwr-part { transform-box: fill-box; transform-origin: center;
+  transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.pwr-beads { transform-box: fill-box; transform-origin: center;
+  transition: transform .5s cubic-bezier(.34, 1.4, .64, 1); }
+html.pwa-desk nav button:hover .pwr-dome,
+html.pwa-desk #pwr-collapse:hover .pwr-dome { transform: translateY(-1.6px) scale(1.07); }
+html.pwa-desk nav button:hover .pwr-beads { transform: rotate(28deg); }
+html.pwa-desk nav button:hover .pwr-bead { transform: scale(1.4); }
+html.pwa-desk nav button:hover .pwr-page-l { transform: rotate(-8deg) translateY(-1px); }
+html.pwa-desk nav button:hover .pwr-page-r { transform: rotate(8deg) translateY(-1px); }
+html.pwa-desk nav button:hover .pwr-hands { transform: translateY(-2.2px); }
+html.pwa-desk nav button:hover .pwr-sq { transform: scale(1.28) rotate(6deg); }
+#pwa-rail-foot .pwr-install:hover .pwr-dl-arrow { transform: translateY(1.6px); }
+
+/* ---------- the FULL-PAGE QURAN READER (pwa13) ----------
+   A "Full view" chip (pwa.js injects it into the reader's own control
+   strip, styled with the app's own .fq-chip class) toggles
+   html.pwa-reading: the app shell (top toolbar + nav rail) steps aside
+   and the mushaf page fills the whole window — a real book. Exits: the
+   chip again, the strip's own Back button, Esc, or any navigation away
+   from the reader (a MutationObserver watches the active page). Works
+   on phones too — the bottom nav steps aside the same way. */
+html.pwa-reading #app > header { display: none; }
+html.pwa-reading #app > nav { display: none; }
+html.pwa-reading .fq-strip {
+  top: calc(10px + max(env(safe-area-inset-top, 0px), var(--top-fb, 0px)));
+}
+html.pwa-reading .page { padding-bottom: 24px; }
+@media (min-width: 1024px) {
+  html.pwa-desk.pwa-reading #pages { margin-left: 0; }
+  html.pwa-reading .page { max-width: none; }
+}
+
+/* prefers-reduced-motion: the silk is decoration — honour the setting */
+@media (prefers-reduced-motion: reduce) {
+  html.pwa-desk nav, html.pwa-desk nav button, html.pwa-desk header, html.pwa-desk #pages,
+  html.pwa-desk .fq-chip, html.pwa-desk .hbtn, html.pwa-desk .home-tile,
+  html.pwa-desk .dua-card, html.pwa-desk .tas-cat, html.pwa-desk .dua-star,
+  html.pwa-desk #pwr-collapse, html.pwa-desk #pwr-collapse svg,
+  html.pwa-desk .pwr-label, html.pwa-desk .pwr-logo-badge,
+  html.pwa-desk .pwr-part, html.pwa-desk .pwr-beads,
+  #pwa-rail-foot .pwr-install { transition: none !important; transition-delay: 0s !important; }
+  html.pwa-desk nav button:hover, html.pwa-desk .fq-chip:hover, html.pwa-desk .hbtn:hover,
+  html.pwa-desk .home-tile:hover, html.pwa-desk .dua-card:hover, html.pwa-desk .tas-cat:hover,
+  html.pwa-desk #pwa-rail-brand:hover .pwr-logo-badge,
+  html.pwa-desk nav button:hover .pwr-dome, html.pwa-desk nav button:hover .pwr-beads,
+  html.pwa-desk nav button:hover .pwr-bead, html.pwa-desk nav button:hover .pwr-page-l,
+  html.pwa-desk nav button:hover .pwr-page-r, html.pwa-desk nav button:hover .pwr-hands,
+  html.pwa-desk nav button:hover .pwr-sq, #pwa-rail-foot .pwr-install:hover .pwr-dl-arrow { transform: none; }
+}
