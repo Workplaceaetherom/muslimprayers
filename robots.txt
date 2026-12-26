@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://workplaceaetherom.github.io/muslimprayers/sitemap.xml
