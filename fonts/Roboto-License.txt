@@ -1,0 +1,7 @@
+Roboto — Copyright 2015 Google Inc. All Rights Reserved.
+Licensed under the Apache License, Version 2.0 (the "License");
+http://www.apache.org/licenses/LICENSE-2.0
+
+The Roboto typeface (Regular, Medium, Bold weights, subset) is bundled
+inside this app (fonts/Roboto-*.woff2) under the Apache License 2.0.
+Bundled by Muslim Prayers as the app's own offline English UI font.
