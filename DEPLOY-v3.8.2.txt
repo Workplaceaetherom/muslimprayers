@@ -1,0 +1,67 @@
+HOW TO PUT v3.8.2 LIVE — 2 DRAG-AND-DROPS, ~5 MINUTES TOTAL
+=============================================================
+(You only do this ONCE. After it, every Download-APK button on the
+site works — the app file travels WITH the website files.)
+
+WHY THE APK DOWNLOAD WAS BROKEN BEFORE
+--------------------------------------
+The old Download button pointed at a "GitHub Release" that was never
+published, and the old APK file had been deleted from the site — so
+nothing was downloadable at all. The new app file is small enough
+(21.7 MB — under GitHub's 25 MB per-file upload limit) to live WITH
+the website files, in the releases folder. Uploading the site now IS
+publishing the APK. No release to create, nothing extra to remember.
+
+WHAT YOU NEED
+-------------
+The unzipped folder "muslim-prayers-v3.8.2" — it has everything:
+the website files, the 16 mushaf page bundles (fqdata folder), and
+releases/muslim-prayers-v3.8.2.apk (the app itself).
+
+STEP 1 — UPLOAD THE WEBSITE + THE APK (97 files, one drag)
+----------------------------------------------------------
+1. Open:  https://github.com/workplaceaetherom/muslimprayers/upload/main
+   (or: your repo → "Add file" → "Upload files")
+2. Open the unzipped muslim-prayers-v3.8.2 folder.
+3. Select EVERYTHING INSIDE except the fqdata folder — the 44 files
+   at the top, plus the adhan, assets, fonts, icons and releases
+   folders (drag the folders themselves, they keep their names).
+   TIP: Ctrl+A everything, then Ctrl+Click the fqdata folder to
+   unselect it. The releases folder is the one with the APK inside —
+   it MUST go up.
+4. Drag it all into the GitHub page. Wait for every file to finish.
+5. Press the green "Commit changes" button.
+
+The releases folder you just uploaded contains the APK — the site's
+Download button turns GREEN by itself within minutes.
+
+STEP 2 — UPLOAD THE MUSHAF PAGES (16 files, one drag)
+-----------------------------------------------------
+1. Same upload page:
+   https://github.com/workplaceaetherom/muslimprayers/upload/main
+2. Open the fqdata folder, select all 16 files (fqd-0.js … fqd-15.js),
+   drag them in.
+3. "Commit changes".
+
+DONE — CHECK IT
+---------------
+- Open https://workplaceaetherom.github.io/muslimprayers/download.html
+  (refresh twice / wait 2–3 minutes for GitHub to rebuild)
+- The Download APK button is GREEN and the file downloads (21.7 MB).
+- Install it on your phone — it installs straight over any older build
+  (same signing key, your settings stay).
+
+NOTES
+-----
+- If the button is still amber after 10 minutes: the APK file did not
+  upload — redo Step 1 making sure the releases folder was included.
+- The file DEPLOY-v3.8.2.txt (this file) is just instructions — upload
+  it or skip it, it does nothing.
+- On the phone: Android may warn about unknown files — tap
+  Settings → allow "Install unknown apps" for your browser, then
+  Install. The app is your own, signed with your own key.
+- All 6 adhan voices still play ON THE WEBSITE. Inside this smaller
+  app 3 voices are bundled offline (Nafees, Makkah, Fajr) plus every
+  after-prayer reminder — choosing one of the other 3 voices in the
+  app makes the alarm ring with the default voice (Nafees) instead.
+  Every alarm always rings.
