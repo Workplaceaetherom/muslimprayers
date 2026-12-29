@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Muslim Prayers privacy policy: no accounts, no ads, no analytics. What is stored on your device, what the mosque search and streamed recitation send, and your rights in your region.">
+<link rel="canonical" href="https://workplaceaetherom.github.io/muslimprayers/privacy.html">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#0b3d2e">
+<title>Privacy Policy — Muslim Prayers</title>
+<style>
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#1c2822; background:#f7faf6; max-width: 760px; margin: 0 auto; padding: 40px 20px 60px; line-height: 1.65; }
+h1 { font-size: 1.7rem; margin-bottom: 8px; } h2 { font-size: 1.15rem; margin-top: 30px; }
+p, li { color:#334038; font-size: .95rem; }
+ul { padding-left: 1.3em; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: .9rem; }
+th, td { border: 1px solid #d6e2da; padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: #e7f2ec; }
+.upd { color:#5b6f66; font-size:.85rem; }
+.note { background:#e7f2ec; border-left: 4px solid #10684e; padding: 10px 14px; border-radius: 6px; font-size: .92rem; }
+a { color: #10684e; }
+</style>
+</head>
+<body>
+<h1>Privacy Policy — Muslim Prayers</h1>
+<p class="upd">Effective 29 December 2026 · Version 3.7.5 (build 11506) · Applies to the website
+(workplaceaetherom.github.io/muslimprayers), its installable web app (PWA) and the Android app
+" Muslim Prayers" (com.noor.app). · Operator: the Muslim Prayers project maintainer —
+contact: <a href="https://play.google.com/store/apps/details?id=com.noor.app" target="_blank" rel="noopener noreferrer">the Play Store listing (developer contact channel)</a>, until a public repository mailbox exists.
+Change history: v3.7.5 (29 Dec 2026) — the audit-fix release —; v3.7.4 (28 Dec 2026) — Rakat Guide rebuild; accurate on-device/third-party split, rounded coordinates, backup &amp; reset details;
+v3.7.1 (26 Dec 2026); v2.42 (Dec 2026) — first published version.</p>
+
+<h2>1. The short version</h2>
+<ul>
+  <li><b>No accounts, no ads, no analytics, no tracking, no data sale — and no developer-run server that could collect anything.</b></li>
+  <li><b>Most of the app never sends data off your device.</b> Prayer times, the Qibla bearing, the Hijri date, the full Quran text, duas and tasbih are computed and stored locally.</li>
+  <li><b>Two features do reach the internet — only when you open them:</b>
+    the nearby-mosque search sends your location (rounded to about 100 m) and your IP address to the public OpenStreetMap Overpass service;
+    streamed recitation, khutbahs and extra translations fetch audio/text from public Quran CDNs (they see your IP address and the file requested).
+    City search on Enter sends your search text to OpenStreetMap Nominatim.</li>
+  <li><b>Never sent anywhere:</b> your settings, Hifz/Qada progress, bookmarks, dhikr counts, zakat figures (unless you tick "remember") — there is no server to send them to.</li>
+  <li>Standard request data (IP address, browser/device type) is necessarily visible to this site's host (GitHub Pages) and to any service you call — that is how the web works.</li>
+</ul>
+
+<h2>2. Data stored on your device</h2>
+<ul>
+  <li><strong>Location</strong> (latitude/longitude) you allowed or picked, for prayer times and Qibla. Used locally; only the mosque search transmits a rounded copy.</li>
+  <li><strong>Preferences:</strong> theme, calculation method, Asr rule, adhan and voice choices, notification and alarm settings.</li>
+  <li><strong>Religious practice data:</strong> Hifz memorisation progress, Qada (missed-prayer) log, Tahajjud log, bookmarks, favourites, tasbih counts, zakat figures (only if you tick "remember") — plus the cached mosque list and downloaded audio. <b>These can reveal religious practice and wealth; browser storage is not encrypted</b> — anyone with your unlocked device could read it.</li>
+  <li><strong>Website / PWA:</strong> the same data lives in the browser's local storage, and the app files in the browser's cache storage (that is what makes the web app work offline).</li>
+  <li><b>The browser itself can evict this storage.</b> Clearing site data, browser "cleanup" tools or storage pressure can erase Hifz/Qada history — use <b>Settings → Data &amp; storage → Export backup</b> if it matters to you.</li>
+</ul>
+
+<h2>3. Data transmitted off your device — feature by feature</h2>
+<table>
+  <tr><th>Feature</th><th>When</th><th>What leaves, and to whom</th></tr>
+  <tr><td>Nearby mosques</td><td>Only when you open the Mosques section and tap Search (one-time consent)</td><td>Your location, <b>rounded to 3 decimals (~100 m)</b>, + IP address → the public OpenStreetMap Overpass service (kumi.systems, private.coffee or maps.mail.ru mirrors). Results are cached on your device for 10 minutes; the app backs off for 60 s if rate-limited.</td></tr>
+  <tr><td>City search (worldwide)</td><td>Only when you press Enter in the city box</td><td>Your search text + IP address → OpenStreetMap Nominatim. No live autocomplete is sent while typing.</td></tr>
+  <tr><td>Approximate Qibla fallback</td><td>Only when you tap "approximate position"</td><td>IP address → ipapi.co or ipwho.is (city-level estimate)</td></tr>
+  <tr><td>Streamed recitation / khutbahs / tafsir</td><td>Only when you press Play or open a tafsir</td><td>Standard request data (IP, device) + the file requested → cdn.islamic.network, everyayah.com, mp3quran.net, download.quranicaudio.com, api.alquran.cloud, cdn.jsdelivr.net, api.quran.com</td></tr>
+  <tr><td>Mosque's own website times</td><td>Only for mosques with a site, when the list loads</td><td>The mosque's site URL is fetched to read its jamaat times</td></tr>
+  <tr><td>Maps link</td><td>Only when you tap a mosque</td><td>You leave the app; Google Maps' policy applies from then on</td></tr>
+</table>
+<div class="note">Nothing is ever sent in the background. There is no analytics, no crash reporter, no font or script CDN — the app is fully bundled.</div>
+
+<h2>4. What the app never does</h2>
+<ul>
+  <li>No accounts, emails, names, phone numbers or photos are requested.</li>
+  <li>No advertising SDKs, no analytics SDKs, no fingerprinting, no data sale or sharing for advertising.</li>
+  <li>No background location: location is read only while you are using the app, and never uploaded except the rounded mosque-search copy above.</li>
+  <li>Prayer times, Qibla, the Quran text, duas and tasbih all work with airplane mode on.</li>
+</ul>
+
+<h2>5. Children</h2>
+<p>The app is family content and safe for all ages, but it is not directed to children under 13 (or the digital-consent age your country sets). Nothing identifying is collected from anyone. The quiz, lessons and learn-to-read pages are educational, with no profiling, no behavioural advertising and no social features. If a child uses the app, a parent controls the location permission through the system settings, and can reset everything in Settings → Data &amp; storage. If accounts, comments or leaderboards are ever added, they will ship only with a full child-safety design.</p>
+
+<h2>6. UK/EU GDPR — including special-category data</h2>
+<p>Because the app can store data revealing religious beliefs (Hifz, Qada, alarms, zakat), the project treats that content as special-category data (UK GDPR Art. 9): it stays on your device under your sole control, never enters any network request, and can be exported or erased at any time below. Legal basis for location: your consent (the runtime permission), withdrawable at any moment; for the feature-triggered requests: performance of the service you asked for. There is no profiling or automated decision-making. Complaints: your national data-protection authority or the <a href="https://ico.org.uk/" target="_blank" rel="noopener noreferrer">ICO</a> in the UK. Annexes for other regions (US, Canada, Türkiye, and more) are shown in the in-app copy of this policy (Settings → About &amp; legal → Privacy).</p>
+
+<h2>7. Deleting your data — exactly what "Reset" removes</h2>
+<p>Settings → Data &amp; storage → <b>Reset app data</b> deletes: all settings (location, method, Asr, alarms, reminders, adhan and voice choices, theme), Hifz / Qada / Tahajjud progress, favourites and bookmarks, tasbih counts, the cached mosque list, downloaded audio, the offline app copy (Cache Storage), the service worker, IndexedDB and local storage. Export a backup file first if you want to keep anything. Uninstalling the app or clearing the site's browser data has the same effect. There is no developer-side data to request or delete.</p>
+
+<h2>8. Retention and third-party policies</h2>
+<p>On-device data is kept until you clear it; we retain nothing. Third-party services may keep short-term request logs as ordinary infrastructure logs under their own policies (OpenStreetMap Foundation, Islamic Network/alquran.cloud, the recitation hosts, ipapi.co/ipwho.is). Rights against them are exercised under their policies; we cannot erase their logs and do not pretend otherwise.</p>
+
+<h2>9. Changes</h2>
+<p>If this policy changes, the updated version replaces this page, the date above changes, and the in-app copy shows the change on first launch after the update.</p>
+
+<h2>10. Contact</h2>
+<p>Questions about this policy or the app: <a href="https://play.google.com/store/apps/details?id=com.noor.app" target="_blank" rel="noopener noreferrer">the Play Store listing (developer contact channel)</a>. Rights holders and error reports (a time, a verse, a hadith) use the same channel — reports are the project's only quality signal, and each one is read.</p>
+
+<footer style="margin-top:40px; padding-top:14px; border-top:1px solid #d6e2da; font-size:.85rem; color:#5b6f66;">
+Muslim Prayers · v3.7.5 · Related pages: <a href="terms.html">Terms of Use</a> · <a href="credits.html">Credits &amp; data sources</a> · <a href="./">Open the app</a>
+</footer>
+</body>
+</html>
